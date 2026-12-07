@@ -636,8 +636,8 @@ function Contact() {
         <li>×</li>
         <li><a href={LINKS.linkedin} target="_blank" rel="noopener" className={link}>linkedin</a></li>
         <li>×</li>
-        <li><a href={LINKS.itch} className={link}>itch.io</a></li>
-      </ul>
+        <li><a href={LINKS.itch} target="_blank" rel="noopener" className={link}>itch.io</a></li>
+     </ul>
     </Scene>
   )
 }
