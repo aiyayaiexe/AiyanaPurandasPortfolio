@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+
+/*design settings*/
+@theme {
+  /*tailwind thing that makes everything a classes*/
+
+    --color-cobalt: #0f2a84;
+    --font-sans: "Inter Tight", system-ui;
+    --font-serif: "Instrument Serif", "Times New Roman";
+    --font-mono: "JetBrains Mono", ui-monospace;
+    --font-display: "Playfair Display", serif;
+
+    --spacing-pad: clamp(19px, 2.6vw, 40px);
+}
+
+/* color mouse */
+
+:root {
+    /*whole page*/
+
+    --bg: #edeffb;
+    --ink: #222849;
+    --c1: #6e8deb;
+    --c2: #b395ee;
+    --c3: #93b6f6;
+
+    /* mouse position */
+    --mx: 50%;
+    --my: 50%;
+}
+
+/* scrolling */
+html, body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
+body {
+    /*var = value*/
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-weight: 300;
+    /* makes text nicer on macs and some browsers*/
+    -webkit-font-smoothing: antialiased;
+    /*stops the swipe to scroll and pinch to zoom on phones*/
+    touch-action: none;
+
+}
+
+:focus-visible {
+    /*tab highlights*/
+    outline: 1px dashed var(--ink);
+    outline-offset: 4px;
+}
+
+/*reasuable classes*/
+
+@utility mono-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+@utility caps {
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+@utility no-scrollbar {
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+/*hide pointer*/
+@media (hover: hover) and (pointer: fine) {
+    /* only applies when xyz, and so not phone*/
+    body, a, button{
+        cursor: none;
+    }
+}
+
+
+
+
+
+
