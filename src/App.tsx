@@ -165,7 +165,7 @@ const CARD_SECTIONS: [string, Entry[]][] = [
 
 const LINKS = {
   email: 'mailto:ysanne007@gmail.com',
-  fullResume: '#',
+  fullResume: `${import.meta.env.BASE_URL}Aiyana_Puranda's_Resume.pdf`,
   linkedin: 'https://www.linkedin.com/in/aiyana-puranda/',
   github: 'https://github.com/aiyayaiexe',
   itch: 'https://aiyayaiexe.itch.io/', 
