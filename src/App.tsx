@@ -413,7 +413,14 @@ function Header() {
       Aiyana Puranda
     </a>
       <nav aria-label="Sections" className="caps flex gap-[22px] text-[11px] max-md:gap-3">
-        <a href="#" data-go="1" className={navLink}>Work</a>
+      <div className="group relative">
+        <a href="#" data-go="1" className={navLink}>Work ▾</a>
+        <div className="absolute left-0 top-full hidden pt-2 group-focus-within:block group-hover:block">
+          <a href={`${import.meta.env.BASE_URL}p5.html`} target="_blank" rel="noopener" className={`${navLink} block whitespace-nowrap`}>
+            p5.js ↗
+          </a>
+        </div>
+      </div>
         <a href="#" data-go="4.5" className={navLink}>Resume</a>
         <a href="#" data-go="6" className={`${navLink} max-md:hidden`}>Skills</a>
         <a href="#" data-go="7.5" className={navLink}>Contact</a>
