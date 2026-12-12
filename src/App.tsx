@@ -135,10 +135,10 @@ const LEADERSHIP: Entry[] = [
 
 const SKILLS: [string, string][] = [
   ['programming languages', 'JavaScript, TypeScript, Python, C#'],
-  ['web development', 'HTML, CSS, React, Tailwind CSS, three.js, Responsive Web Design & Animations, WordPress, API Integration, External Libraries'],
-  ['software & tools', 'Unity, Git, GitHub, Fork, Vite, NPM, VS Code, SourceTree, Figma, Blender, SketchUp'],
-  ['design', 'UI/UX Design, Wireframing, Interactive Prototyping, Typography, Visual Design, Adobe Photoshop, Adobe Illustrator, Adobe InDesign, Canva'],
-  ['creative technology', 'p5.js, WebGL, MediaPipe, Webcam-Based Interaction, Generative Graphics, Interactive Visualization, 2D/3D Graphics, 3D Modeling, Digital Fabrication, Motion and Interaction Design'],
+  ['web development', 'HTML/CSS, React, Tailwind CSS, three.js, WordPress'],
+  ['software & tools', 'Unity, GitHub, Fork, SourceTree, Figma, Blender, SketchUp'],
+  ['design', 'UI/UX Design, Typography, Adobe Suite, Canva'],
+  ['creative technology', 'p5.js, WebGL, MediaPipe'],
 ]
 
 const ACTIVITIES: [string, string][] = [
