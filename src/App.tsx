@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { createEngine, clamp, win } from "./engine/setup"
+import { createWorksBackground, paintBanner, attachScrollbar, CATEGORIES, WORKS } from "./engine/fullWorks"
+import type { Category, WorkProject } from "./engine/fullWorks"
 
 const pages = [0,1,2,3,4.5,6,7.5]
 const maxP = pages[pages.length -1]
@@ -35,7 +37,7 @@ type project = {
 
 const PROJECTS: project[] = [
   {
-    title: 'Atom Simulation', tags: 'JavaScript · HTML · CSS', year: '2026',
+    title: 'Atom Simulation', tags: 'JavaScript · HTML/CSS', year: '2026',
     blurb: 'xyz',
     link: '#', image: '/projects/atom.jpg',
   },
@@ -45,7 +47,7 @@ const PROJECTS: project[] = [
     link: '#', image: '/projects/nint.jpg',
   },
   {
-    title: 'Perseverance', tags: 'unity · webgl · c#', year: '2026',
+    title: 'Perseverance', tags: 'unity · WebGL · c#', year: '2026',
     blurb: 'xyz',
     link: '#', image: '/projects/pers.jpg',
   },
@@ -74,17 +76,17 @@ const EXPERIENCE: Entry[] = [
     points: [
       'Contribute to the **development and launch of a mobile app** connecting users with free events and pop-ups across New York City through app development, web development, and digital marketing.',
       'Created weekly **social media graphics and promotional content** to increase awareness of free city events; contributed to an account generating **774,139 content views and 1,397 net new followers** over a 90-day reporting period.',
-      'Develop **web-based tools using HTML, CSS, and JavaScript** to automate repetitive workflows; implement app features, debug code, and test functionality to improve usability and product performance.',
+      'Develop **web-based tools using HTML/CSS, and JavaScript** to automate repetitive workflows; implement app features, debug code, and test functionality to improve usability and product performance.',
       'Design **UI/UX wireframes, interfaces, and interaction flows in Figma**, translating product concepts into user-centered digital experiences.',
       'Create **branded graphics and promotional assets** using Figma, Adobe Photoshop, Illustrator, InDesign, and Canva to maintain visual consistency across platforms.',
     ],
-    tags: ['html', 'css', 'javascript', 'figma', 'adobe cc'],
+    tags: ['html/css', 'javascript', 'figma', 'adobe cc'],
   },
   {
     date: 'August 2025 – Present', title: 'Departmental Technology & Design Assistant',
     org: 'The New School, College of Politics and Social Science', meta: 'New York, NY',
     points: [
-      'Develop and maintain departmental web content using **HTML, CSS, JavaScript, and WordPress**, refining page layouts, navigation, and digital content to improve usability, accessibility, and user experience.',
+      'Develop and maintain departmental web content using **HTML/CSS, JavaScript, and WordPress**, refining page layouts, navigation, and digital content to improve usability, accessibility, and user experience.',
       'Design **event posters, digital flyers, and promotional graphics** using Figma, Adobe Photoshop, Illustrator, InDesign, and Canva to communicate departmental information.',
       'Resolve **at least two technical support requests per week**, troubleshooting microphones, cameras, projectors, and video conferencing systems; support event recording and livestreaming while resolving issues in real time.',
       'Operate computer systems during live events, coordinating presentation software, screen sharing, **audiovisual equipment, and Zoom sessions** for in-person, virtual, and hybrid programming.',
@@ -96,7 +98,7 @@ const EXPERIENCE: Entry[] = [
     date: 'October 2025 – May 2026', title: 'Technical Research Assistant',
     org: 'The New School, Social Science Research, Liberal Studies, and Lang', meta: 'New York, NY',
     points: [
-      'Updated **200+ faculty profiles** on departmental websites using HTML, CSS, and content management systems, refining page content, formatting, links, and layouts to improve consistency, navigation, and accessibility.',
+      'Updated **200+ faculty profiles** on departmental websites using HTML/CSS, and content management systems, refining page content, formatting, links, and layouts to improve consistency, navigation, and accessibility.',
       'Published and maintained **event listings on the NSSR Events website**, managing descriptions, images, registration links, and embedded media.',
       'Designed **social media graphics using Figma and Adobe Creative Cloud**, wrote promotional copy, and scheduled content across multiple platforms to promote departmental events, research initiatives, and academic programming.',
       'Managed social media content calendars and coordinated **digital campaigns with website updates and event schedules**, using engagement analytics to evaluate outreach performance and inform content planning.',
@@ -283,6 +285,15 @@ function useTimeline(){
 
     const engine = createEngine(document.getElementById('stage') as HTMLCanvasElement, PROJECTS)
 
+
+    // links like #resume (from the full works page) open that section
+    const START: Record<string, number> = { '#work': 1, '#resume': 4.5, '#skills': 6, '#contact': 7.5 }
+       if (location.hash in START) {
+      p = target = START[location.hash] // jump straight there, no glide
+      // tidy the address bar a moment later, so React's double start-up in dev still sees the #
+      setTimeout(() => history.replaceState(null, '', location.pathname))
+    }
+
     //to turn off or on
     const stop = new AbortController()
     const signal = stop.signal
@@ -413,14 +424,7 @@ function Header() {
       Aiyana Puranda
     </a>
       <nav aria-label="Sections" className="caps flex gap-[22px] text-[11px] max-md:gap-3">
-      <div className="group relative">
-        <a href="#" data-go="1" className={navLink}>Work ▾</a>
-        <div className="absolute left-0 top-full hidden pt-2 group-focus-within:block group-hover:block">
-          <a href={`${import.meta.env.BASE_URL}p5.html`} target="_blank" rel="noopener" className={`${navLink} block whitespace-nowrap`}>
-            p5.js ↗
-          </a>
-        </div>
-      </div>
+        <WorkMenu onMain />
         <a href="#" data-go="4.5" className={navLink}>Resume</a>
         <a href="#" data-go="6" className={`${navLink} max-md:hidden`}>Skills</a>
         <a href="#" data-go="7.5" className={navLink}>Contact</a>
@@ -430,7 +434,7 @@ function Header() {
 }
 
 
-function Techy() {
+function Techy({ hint = true }: { hint?: boolean }) {
   const [time, setTime] = useState('--:--:--')
   useEffect(() => {
     const tick = () => setTime(new Date().toLocaleTimeString([], { hour12: false }))
@@ -443,9 +447,11 @@ function Techy() {
       <span className="absolute bottom-[18px] right-pad text-right leading-[1.7]">
         <span data-coords>x 0000 · y 0000</span><br />{time} local
       </span>
-      <span data-hint className="absolute bottom-[22px] left-1/2 -translate-x-1/2 transition-opacity duration-700">
-        scroll ↓
-      </span>
+      {hint && (
+        <span data-hint className="absolute bottom-[22px] left-1/2 -translate-x-1/2 transition-opacity duration-700">
+          scroll ↓
+        </span>
+      )}
     </div>
   )
 }
@@ -498,6 +504,9 @@ function Works() {
           </li>
         ))}
       </ol>
+        <a href="#full" className="mono-label mt-5 inline-block self-start rounded-full border border-current px-4 py-2 transition-colors hover:bg-white/15">
+        full works →
+      </a>
     </Scene>
   )
 }
@@ -660,9 +669,383 @@ function Cursor() {
   )
 }
 
+//full works page (#full) — the logic lives in engine/fullWorks.ts, the styles at the bottom of index.css
+
+const showDate = (d: string) => d.replace(/-/g, '. ') + '.' // 2026-11-13 → 2026. 11. 13.
+const two = (n: number) => String(n).padStart(2, '0')
+
+// the "Work" dropdown. "Work" itself only opens the menu (on both pages).
+// onMain = the timeline page, where "selected" scrolls there (data-go); elsewhere it links back.
+function WorkMenu({ onMain }: { onMain: boolean }) {
+  const goSelected = onMain ? { 'data-go': '1' } : {}
+  const item = `${navLink} block whitespace-nowrap`
+  return (
+    <div className="group relative">
+      <button type="button" className={`${navLink} inline-flex items-center gap-1.5 uppercase`}>
+        Work
+        {/* points right, turns to point down when you hover or tab into the menu */}
+        <span aria-hidden className="inline-block -rotate-90 text-[15px] leading-none transition-transform duration-300 group-focus-within:rotate-0 group-hover:rotate-0">▾</span>
+      </button>
+      <div className="absolute left-0 top-full hidden flex-col gap-1.5 pt-2 group-focus-within:flex group-hover:flex">
+        <a href={onMain ? '#' : '#work'} {...goSelected} className={item}>selected</a>
+        <a href="#full" className={item}>full</a>
+        <a href={`${import.meta.env.BASE_URL}p5.html`} target="_blank" rel="noopener" className={item}>p5.js ↗</a>
+      </div>
+    </div>
+  )
+}
+
+// background + cursor + x/y readout for the full works page, in one animation loop
+function useFullBackground() {
+  useEffect(() => {
+    document.documentElement.classList.add('full-page') // lets this page scroll (see index.css)
+    const engine = createWorksBackground(document.getElementById('stage') as HTMLCanvasElement)
+    const mouse = { x: innerWidth / 2, y: innerHeight / 2 }
+    const onMouse = (e: PointerEvent) => { mouse.x = e.clientX; mouse.y = e.clientY }
+    addEventListener('pointermove', onMouse)
+    const pad4 = (n: number) => String(Math.floor(n)).padStart(4, '0')
+    let id = 0
+    const frame = (now: number) => {
+      engine.update(now / 1000, mouse.x, mouse.y)
+      each('[data-coords]', (el) => { el.textContent = `x ${pad4(mouse.x)} · y ${pad4(mouse.y)}` })
+      each('[data-cursor]', (el) => { el.style.transform = `translate(${mouse.x}px, ${mouse.y}px)` })
+      id = requestAnimationFrame(frame)
+    }
+    id = requestAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(id)
+      removeEventListener('pointermove', onMouse)
+      engine.dispose()
+      document.documentElement.classList.remove('full-page')
+    }
+  }, [])
+}
+
+// which project is open, from the address: #full-atom
+function useOpenProject() {
+  const read = () => WORKS.find((w) => location.hash === `#full-${w.id}`) ?? null
+  const [open, setOpen] = useState<WorkProject | null>(read)
+  useEffect(() => {
+    const onHash = () => setOpen(read())
+    addEventListener('hashchange', onHash)
+    return () => removeEventListener('hashchange', onHash)
+  }, [])
+  return open
+}
+
+function FullHeader() {
+  return (
+    <header className="relative z-20 flex items-center justify-between px-pad py-[18px]">
+      <a href="#" className="font-mono text-[12px] font-medium uppercase tracking-[.2em]">Aiyana Puranda</a>
+      <nav aria-label="Sections" className="caps flex gap-[22px] text-[11px] max-md:gap-3">
+        <WorkMenu onMain={false} />
+        <a href="#resume" className={navLink}>Resume</a>
+        <a href="#skills" className={`${navLink} max-md:hidden`}>Skills</a>
+        <a href="#contact" className={navLink}>Contact</a>
+      </nav>
+    </header>
+  )
+}
+
+function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="panel">
+      <h2 className="panel-title">{title}</h2>
+      <div className="p-3">{children}</div>
+    </section>
+  )
+}
+
+function PhotoIcon({ label, person = false }: { label: string; person?: boolean }) {
+  return (
+    <span className="flex size-full flex-col items-center justify-center gap-1.5 font-mono text-[10px] uppercase tracking-[.14em] opacity-45">
+      {person
+        ? <svg width="26" height="22" viewBox="0 0 26 22" aria-hidden><circle cx="13" cy="8" r="5" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M3 21 C4 14 22 14 23 21" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+        : <svg width="26" height="22" viewBox="0 0 26 22" aria-hidden><rect x="1" y="1" width="24" height="20" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" /><circle cx="8" cy="7" r="2.2" fill="currentColor" /><path d="M2 19 L10 11 L15 15 L19 12 L24 17" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>}
+      <span>{label}</span>
+    </span>
+  )
+}
+
+function Profile() {
+  return (
+    <Panel title="profile">
+      <div className="photo aspect-[1.15]"><PhotoIcon label="your photo" person /></div>
+      <p className="mt-2 text-[18px] font-normal tracking-[-.01em]">Aiyana Puranda</p>
+      <p className="online mono-label text-[10px] text-[var(--c3)]">online!</p>
+      <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-2 text-[13px]">
+        <dt className="mono-label text-[10px] leading-[1.9] opacity-60">mood</dt><dd>making things</dd>
+        <dt className="mono-label text-[10px] leading-[1.9] opacity-60">based</dt><dd>new york</dd>
+      </dl>
+      <p className="mono-label mt-1.5 text-[10px]">
+        view my: <a className="underline text-[var(--c3)]" href="#resume">resume</a> | <a className="underline text-[var(--c3)]" href={LINKS.github} target="_blank" rel="noopener">github</a> | <a className="underline text-[var(--c3)]" href={LINKS.itch} target="_blank" rel="noopener">itch</a>
+      </p>
+    </Panel>
+  )
+}
+
+type Sort = 'new' | 'old' | 'az'
+
+function Categories({ cat, setCat, sort, setSort }: { cat: Category | 'all'; setCat: (c: Category | 'all') => void; sort: Sort; setSort: (s: Sort) => void }) {
+  return (
+    <Panel title="category">
+      <ul className="flex flex-col gap-0.5">
+        {CATEGORIES.map(([key, label]) => (
+          <li key={key}><button type="button" aria-pressed={key === cat} onClick={() => setCat(key)} className="cat">{label}</button></li>
+        ))}
+      </ul>
+      <div className="mt-2 flex gap-1" role="group" aria-label="Sort">
+        {([['new', 'newest'], ['old', 'oldest'], ['az', 'a–z']] as [Sort, string][]).map(([k, l]) => (
+          <button key={k} type="button" aria-pressed={k === sort} onClick={() => setSort(k)} className="pill flex-1">{l}</button>
+        ))}
+      </div>
+    </Panel>
+  )
+}
+
+function LocalTime() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => { const id = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(id) }, [])
+  const h = now.getHours()
+  return (
+    <Panel title="local time">
+      <div className="clock">{two(h % 12 || 12)}:{two(now.getMinutes())}<small>{h < 12 ? 'AM' : 'PM'}</small></div>
+      <p className="mono-label mt-1.5 text-center text-[10px] opacity-60">EST</p>
+    </Panel>
+  )
+}
+
+function Calendar() {
+  const [now] = useState(() => new Date())
+  const y = now.getFullYear(), m = now.getMonth()
+  const blanks = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate()
+  const cells = [...Array(blanks).fill(0), ...Array.from({ length: days }, (_, i) => i + 1)]
+  const weeks = Array.from({ length: Math.ceil(cells.length / 7) }, (_, i) => cells.slice(i * 7, i * 7 + 7))
+  return (
+    <Panel title="calendar">
+      <table className="cal">
+        <caption>‹ {now.toLocaleString('en', { month: 'long' })} {y} ›</caption>
+        <thead><tr>{'SMTWTFS'.split('').map((d, i) => <th key={i}>{d}</th>)}</tr></thead>
+        <tbody>
+          {weeks.map((wk, i) => <tr key={i}>{wk.map((d, j) => <td key={j} className={d === now.getDate() ? 'today' : ''}>{d || ''}</td>)}</tr>)}
+        </tbody>
+      </table>
+    </Panel>
+  )
+}
+
+function NowPlaying() {
+  const [playing, setPlaying] = useState(false)
+  return (
+    <Panel title="now playing">
+      <p className="mb-1.5 text-[13px]">add a song ♪ <span className="opacity-60">artist</span></p>
+      <div className="flex items-center gap-1.5 font-mono text-[11px]"><span>01:43</span><i className="track" /><span>03:50</span></div>
+      <div className="mt-1.5 flex justify-center gap-1.5">
+        <button type="button" className="round" aria-label="Previous">⏮</button>
+        <button type="button" className="round" aria-label={playing ? 'Pause' : 'Play'} onClick={() => setPlaying(!playing)}>{playing ? '❚❚' : '▶'}</button>
+        <button type="button" className="round" aria-label="Next">⏭</button>
+      </div>
+    </Panel>
+  )
+}
+
+function Banner({ title }: { title: string }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const draw = () => ref.current && paintBanner(ref.current, title)
+    draw()
+    document.fonts.ready.then(draw) // redraw once Playfair has loaded
+    const ro = new ResizeObserver(draw)
+    ro.observe(ref.current!)
+    return () => ro.disconnect()
+  }, [title])
+  return (
+    <div className="banner">
+      <canvas ref={ref} aria-hidden className="block size-full" />
+      <h1 className="sr-only">{title}</h1>
+    </div>
+  )
+}
+
+// the project's photo, or a soft placeholder if there isn't one (or it doesn't load)
+function Photo({ project, className = '' }: { project: WorkProject; className?: string }) {
+  const [broken, setBroken] = useState(false)
+  return (
+    <span className={`photo ${className}`}>
+      {project.image && !broken
+        ? <img src={import.meta.env.BASE_URL + project.image} alt={project.title} onError={() => setBroken(true)} className="size-full object-cover" />
+        : <PhotoIcon label="photo" />}
+    </span>
+  )
+}
+
+function WorkLinks({ project, withOpen = true }: { project: WorkProject; withOpen?: boolean }) {
+  return (
+    <p className="links">
+      {withOpen && <a href={`#full-${project.id}`}>open →</a>}
+      {project.play && <a href={project.play} target="_blank" rel="noopener">play ↗</a>}
+      {project.source && <a href={project.source} target="_blank" rel="noopener">source ↗</a>}
+    </p>
+  )
+}
+
+const Tags = ({ tech }: { tech: string[] }) => (
+  <ul className="mb-3 flex flex-wrap gap-1.5">{tech.map((t) => <li key={t} className="tag">{t}</li>)}</ul>
+)
+
+function Post({ project }: { project: WorkProject }) {
+  return (
+    <article className="post">
+      <div className="post-bar">
+        <h3><a href={`#full-${project.id}`}><span className="text-[var(--c3)]">✦</span> {project.title}</a></h3>
+        <time className="mono-label opacity-55">{showDate(project.date)}</time>
+      </div>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4 p-3.5">
+        <a href={`#full-${project.id}`} tabIndex={-1}><Photo project={project} className="aspect-[16/10]" /></a>
+        <div>
+          <p className="mb-1.5 font-mono text-[12px] tracking-[.06em] opacity-60">{project.tagline}</p>
+          <p className="mb-3 text-[15px]">{project.blurb}</p>
+          <Tags tech={project.tech} />
+          <WorkLinks project={project} />
+        </div>
+      </div>
+      <p className="mx-3.5 border-t border-[rgba(34,40,73,.08)] pb-2.5 pt-2 font-mono text-[11px] tracking-[.08em] opacity-60">{project.cats.join(' / ')}</p>
+    </article>
+  )
+}
+
+function Tile({ project }: { project: WorkProject }) {
+  return (
+    <a href={`#full-${project.id}`} className="group block">
+      <Photo project={project} className="aspect-square transition-transform duration-300 group-hover:-translate-y-[3px]" />
+      <b className="mt-1.5 block text-[14px] font-medium leading-[1.3]">{project.title}</b>
+      <time className="font-mono text-[11px] opacity-60">{showDate(project.date)}</time>
+    </a>
+  )
+}
+
+// a project's case study. The top part is the same for every project;
+// the dashed area underneath is where each project's own design goes.
+function CaseStudy({ project }: { project: WorkProject }) {
+  const i = WORKS.indexOf(project)
+  const prev = WORKS[(i - 1 + WORKS.length) % WORKS.length], next = WORKS[(i + 1) % WORKS.length]
+  return (
+    <div className="flex flex-col gap-4">
+      <a href="#full" className="link-u self-start">← all projects</a>
+      <section className="case-frame">
+        <p className="mono-label mb-2 text-[10px] tracking-[.18em] opacity-60">{showDate(project.date)} · {project.cats.join(' / ')}</p>
+        <h1 className="mb-1 text-[clamp(28px,3.2vw,42px)] font-medium leading-[1.1] tracking-[-.02em]"><span className="text-[var(--c3)]">✦</span> {project.title}</h1>
+        <p className="mb-2.5 font-mono text-[12px] tracking-[.06em] opacity-60">{project.tagline}</p>
+        <Tags tech={project.tech} />
+        <WorkLinks project={project} withOpen={false} />
+      </section>
+      <section className="case-frame case-custom">
+        <p className="mono-label mb-3 text-[10px] tracking-[.18em] opacity-60">your custom design area</p>
+        <Photo project={project} className="aspect-[21/9]" />
+      </section>
+      <nav aria-label="More projects" className="mono-label flex justify-between text-[11px]">
+        <a href={`#full-${prev.id}`} className="py-2">← {prev.title}</a>
+        <a href={`#full-${next.id}`} className="py-2">{next.title} →</a>
+      </nav>
+    </div>
+  )
+}
+
+// ▲ / ▼ on the scrollbar: scroll a bit, keep going while held
+function ArrowButton({ dir, target }: { dir: 1 | -1; target: { current: HTMLDivElement | null } }) {
+  const hold = useRef(0)
+  const step = () => target.current?.scrollBy({ top: dir * 70 })
+  const stop = () => clearInterval(hold.current)
+  return (
+    <button type="button" tabIndex={-1} aria-hidden className="sb-btn"
+      onPointerDown={(e) => { e.preventDefault(); step(); stop(); hold.current = setInterval(step, 90) }}
+      onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}>
+      {dir < 0 ? '▲' : '▼'}
+    </button>
+  )
+}
+
+function WorksPanel({ cat, sort }: { cat: Category | 'all'; sort: Sort }) {
+  const open = useOpenProject()
+  const [view, setView] = useState<'list' | 'grid'>(() => (localStorage.getItem('works-view') === 'grid' ? 'grid' : 'list'))
+  useEffect(() => { localStorage.setItem('works-view', view) }, [view])
+  const list = useRef<HTMLDivElement>(null), track = useRef<HTMLDivElement>(null), thumb = useRef<HTMLDivElement>(null)
+  useEffect(() => attachScrollbar(list.current!, track.current!, thumb.current!), []) // the works list scrolls on its own
+  useEffect(() => { list.current?.scrollTo({ top: 0 }) }, [open, cat])
+
+  const shown = WORKS
+    .filter((w) => cat === 'all' || w.cats.includes(cat))
+    .sort((a, b) => (sort === 'az' ? a.title.localeCompare(b.title) : sort === 'new' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)))
+
+  return (
+    <div className="works">
+      <div ref={list} tabIndex={0} aria-label="Works" className="no-scrollbar min-h-0 flex-1 overflow-y-auto p-4">
+        {open ? <CaseStudy project={open} /> : (
+          <>
+            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
+              <p className="font-mono text-[11px] tracking-[.08em] opacity-60">blurbs and dates are sample text to swap for your own.</p>
+              <div className="flex gap-0.5" role="group" aria-label="View">
+                {(['list', 'grid'] as const).map((v) => (
+                  <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)} className="pill view">{v}</button>
+                ))}
+              </div>
+            </div>
+            {!shown.length && <p className="py-10 text-center opacity-60">nothing here yet ✦</p>}
+            {view === 'list'
+              ? <div className="flex flex-col gap-5">{shown.map((w) => <Post key={w.id} project={w} />)}</div>
+              : <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-4 gap-y-6">{shown.map((w) => <Tile key={w.id} project={w} />)}</div>}
+          </>
+        )}
+      </div>
+      <div className="scrollbar" aria-hidden>
+        <ArrowButton dir={-1} target={list} />
+        <div ref={track} className="sb-track"><div ref={thumb} className="sb-thumb"><i /><i /><i /></div></div>
+        <ArrowButton dir={1} target={list} />
+      </div>
+    </div>
+  )
+}
+
+function FullWorks() {
+  useFullBackground()
+  const [cat, setCat] = useState<Category | 'all'>('all')
+  const [sort, setSort] = useState<Sort>('new')
+  // picking a category also closes any open case study
+  const pick = (c: Category | 'all') => { setCat(c); if (location.hash !== '#full') location.hash = 'full' }
+
+  return (
+    <>
+      <canvas id="stage" aria-hidden className="fixed inset-0 block size-full" />
+      <FullHeader />
+      <div className="window">
+        <div className="titlebar"><span>✦ full works — archive.html</span><span className="wb" aria-hidden><i>_</i><i>□</i><i>×</i></span></div>
+        <div className="toolbar">
+          <a href="#" className="home">◀ back to home</a>
+          <span className="tb" aria-hidden>▶</span><span className="tb" aria-hidden>↻</span><span className="tb" aria-hidden>⌂</span>
+          <span className="address" aria-hidden>▤ <b>C:\aiyana\works\</b>archive.html</span>
+        </div>
+        <div className="layout">
+          <aside className="flex flex-col gap-3 p-3 md:row-span-2" aria-label="Profile and categories">
+            <Profile />
+            <Categories cat={cat} setCat={pick} sort={sort} setSort={setSort} />
+            <LocalTime />
+            <Calendar />
+            <NowPlaying />
+          </aside>
+          <div className="p-3 pb-0 max-md:order-first"><Banner title="full works" /></div>
+          <main className="flex min-h-0 flex-col p-3"><WorksPanel cat={cat} sort={sort} /></main>
+        </div>
+      </div>
+      <Techy hint={false} />
+      <Cursor />
+    </>
+  )
+}
+
 //puts it together
 
-export default function App() {
+// the timeline page
+function Timeline() {
   useTimeline()
   return (
     <>
@@ -679,4 +1062,17 @@ export default function App() {
       <Cursor />
     </>
   )
+}
+
+// #full shows the full works page, anything else shows the timeline
+const isFull = () => location.hash.startsWith('#full')
+
+export default function App() {
+  const [full, setFull] = useState(isFull)
+  useEffect(() => {
+    const onHash = () => setFull(isFull())
+    addEventListener('hashchange', onHash)
+    return () => removeEventListener('hashchange', onHash)
+  }, [])
+  return full ? <FullWorks /> : <Timeline />
 }
