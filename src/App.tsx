@@ -756,7 +756,7 @@ function Banner({ title }: { title: string }) {
 function Photo({ project, className = '' }: { project: WorkProject; className?: string }) {
   const [broken, setBroken] = useState(false)
   return (
-    <span className={`block overflow-hidden rounded-[14px] border border-white/80 bg-[rgba(184,166,238,.3)] shadow-[0_30px_60px_-40px_rgba(58,42,66,.55)] ${className}`}>
+    <span className={`block overflow-hidden rounded-[14px] border border-white/80 bg-[#E4D5F1] shadow-[0_30px_60px_-40px_rgba(58,42,66,.55)] ${className}`}>
       {project.image && !broken
         ? <img src={import.meta.env.BASE_URL + project.image} alt={project.title} onError={() => setBroken(true)} className="size-full object-cover" />
         : <span className="mono-label flex size-full items-center justify-center text-[var(--fw-soft)]">photo</span>}

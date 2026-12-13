@@ -61,9 +61,15 @@ const postFragment = `
     vec2 uv = vUv, c = uv - 0.5;
     uv = 0.5 + c * (1.0 - dot(c, c) * 0.12 * v);                     // lens bulge
     uv.x += sin(uv.y * 24.0 + uTime * 4.0) * 0.006 * v;              // wave
+    // glitch rows: the screen is cut into 70 strips, and a few of them jump sideways.
+    //   0.996 = how rare they are when still (closer to 1 = fewer; was 0.985)
+    //   0.04  = how many more appear while you scroll (smaller = fewer; was 0.08)
+    //   5.0   = how many times a second they change (smaller = slower; was 12.0)
+    //   0.05  = how far a strip jumps (smaller = subtler; was 0.06)
     float row = floor(uv.y * 70.0);
-    if (hash(vec2(row, floor(uTime * 12.0))) > 0.985 - v * 0.08)     // random glitch rows
-      uv.x += (hash(vec2(row, uTime)) - 0.5) * 0.06 * (0.2 + v);
+    float tick = floor(uTime * 5.0);
+    if (hash(vec2(row, tick)) > 0.996 - v * 0.04)
+      uv.x += (hash(vec2(row, tick + 0.5)) - 0.5) * 0.05 * (0.2 + v);
     float s = 0.0004 + 0.007 * v;                                    // RGB split
     vec3 col = vec3(texture2D(tPicture, uv + vec2(s, 0.0)).r, texture2D(tPicture, uv).g, texture2D(tPicture, uv - vec2(s, 0.0)).b);
     col += (hash(vUv * 800.0 + uTime) - 0.5) * 0.07;                 // film grain
@@ -270,6 +276,7 @@ export function createEngine(canvas: HTMLCanvasElement, projects: CardProject[])
   const stage = createDisplay(canvas) // renderer, camera, background, post effects
   const first = new First(stage) // "new" makes an object from a class (see particles.ts)
   const second = new Second(stage)
+  second.P.pts.renderOrder = -1 // the specks are drawn first, so the project cards always cover them
   const cards = new Cards(stage, projects) // the cards from project list
   const third = new Third(stage)
   const fourth = new Fourth(stage) // the fourth reuses the card images for its walls

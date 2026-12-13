@@ -159,7 +159,7 @@ export class Second {
   base: Float32Array // each speck's normal size
   life: Float32Array // 0 → 1 while a speck fades in after appearing
 
-  constructor(stage: Stage, n = 600) {
+  constructor(stage: Stage, n = 300) {
     this.stage = stage
     this.n = n
     this.P = makePoints(n, { size: 2.4 })
