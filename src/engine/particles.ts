@@ -185,11 +185,10 @@ export class Second {
 
   update(p: number, ink: THREE.Color, mouse: Vec, time: number, full = 0) {
     // how many specks show on each page — they fade in and out one by one between pages.
-    // None on selected work, skills or full works (those get the falling sparkles instead)
+    // Only on the start screen and contact; none on selected work, resume, skills or full works
     const start = 1 - smooth(0.3, 0.75, p) // the start screen
-    const resume = win(p, 4.0, 5.0) // the resume page (4.5)
     const contact = smooth(6.9, 7.3, p) // the contact page (7.5)
-    const count = (500 * start + 250 * resume + 500 * contact) * (1 - full)
+    const count = (500 * start + 500 * contact) * (1 - full)
     this.P.mat.uniforms.uOpacity.value = 0.5
     this.P.mat.uniforms.uTint.value.copy(ink)
     this.P.pts.visible = count > 1
@@ -253,14 +252,14 @@ function sparkleTexture() {
 }
 
 // the colours they come in (from the full works palette)
-const SPARKLE_COLORS = ['#D877BC', '#E99BD0', '#B8A6EE', '#9B7BC8', '#8FB0F7']
+const SPARKLE_COLORS = ['#D877BC', '#E99BD0', '#8E6FD8', '#7A5BC0', '#8FB0F7']
 
 export class Sparkles {
   stage: Stage
   layers: { pts: THREE.Points; mat: THREE.PointsMaterial; pos: Float32Array; speed: Float32Array; phase: Float32Array; size: number }[] = []
 
-  // 100 diamonds in three sizes: lots of small ones, a few bigger ones
-  constructor(stage: Stage, counts: [number, number][] = [[60, 0.022], [30, 0.03], [10, 0.042]]) {
+  // 50 diamonds in three sizes: lots of small ones, a few bigger ones
+  constructor(stage: Stage, counts: [number, number][] = [[30, 0.022], [15, 0.03], [5, 0.042]]) {
     this.stage = stage
     const map = sparkleTexture()
     const { W, H } = stage.view
@@ -295,7 +294,7 @@ export class Sparkles {
       L.pts.visible = vis > 0.01
       const n = L.speed.length
       for (let i = 0; i < n; i++) {
-        L.pos[i * 3 + 1] -= H * 0.0009 * L.speed[i] // fall
+        L.pos[i * 3 + 1] -= H * 0.0004 * L.speed[i] // fall (smaller number = slower)
         L.pos[i * 3] += Math.sin(time * 0.8 + L.phase[i]) * W * 0.0002 // sway a little side to side
         if (L.pos[i * 3 + 1] < -H * 0.6) { // fell off the bottom → start again just above the top
           L.pos[i * 3 + 1] = H * 0.6

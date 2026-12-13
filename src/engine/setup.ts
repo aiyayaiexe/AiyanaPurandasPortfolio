@@ -266,7 +266,10 @@ export function createEngine(canvas: HTMLCanvasElement, projects: CardProject[])
   const stage = createDisplay(canvas) // renderer, camera, background, post effects
   const first = new First(stage) // "new" makes an object from a class (see particles.ts)
   const second = new Second(stage)
-  second.P.pts.renderOrder = -1 // the specks are drawn first, so the project cards always cover them
+  // the specks are drawn last and over everything else (they only show on the start screen and contact),
+  // so they never flicker against the contact page's dots
+  second.P.pts.renderOrder = 2
+  second.P.mat.depthTest = false
   const sparkles = new Sparkles(stage) // falling sparkles on selected work and full works
   const cards = new Cards(stage, projects) // the cards from project list
   const third = new Third(stage)
