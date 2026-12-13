@@ -189,7 +189,7 @@ export class Second {
     const start = 1 - smooth(0.3, 0.75, p) // the start screen
     const contact = smooth(6.9, 7.3, p) // the contact page (7.5)
     const count = (500 * start + 500 * contact) * (1 - full)
-    this.P.mat.uniforms.uOpacity.value = 1
+    this.P.mat.uniforms.uOpacity.value = .7
     this.P.mat.uniforms.uTint.value.copy(ink)
     this.P.pts.visible = count > 1
     // no early return: they keep drifting even while hidden, so they never freeze or jump
