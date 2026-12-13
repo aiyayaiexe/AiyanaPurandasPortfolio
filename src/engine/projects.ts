@@ -48,12 +48,6 @@ function drawCard(pr: CardProject, i: number, img: HTMLImageElement | null) {
   x.fillText(pr.year, w - 110, h - 48) // the year, bottom right
   x.globalAlpha = 1 // back to fully solid
 
-  x.strokeStyle = '#fff' // white lines
-  x.lineWidth = 2
-  const corners: [number, number, number, number][] = [[24, 24, 1, 1], [w - 24, 24, -1, 1], [24, h - 24, 1, -1], [w - 24, h - 24, -1, -1]]
-  
-  corners.forEach(([cx, cy, sx, sy]) => { x.beginPath(); x.moveTo(cx, cy + sy * 30); x.lineTo(cx, cy); x.lineTo(cx + sx * 30, cy); x.stroke() })
-  
   return cv // hand back the finished canvas (three.js turns it into a texture)
 }
 
@@ -69,7 +63,6 @@ const vertexShader = `
     vec3 p = position;                                  // this point's position, so we can change it
     p.z -= uBend * (p.x * p.x) * 0.18;                  // curved like a barrel: the further from the middle, the further back
     p.z += sin(p.y * 1.4 + uOff * 2.0) * uOff * 0.35;   // flag-like bend as it leaves (0 for the current card)
-    p.x += sin(p.y * 3.0 + uTime * 2.0) * 0.02 * abs(uOff); // a small ripple on cards that aren't current
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); // place it in 3D with perspective
   }
 `
@@ -120,9 +113,11 @@ export class Cards {
     projects.forEach((pr, i) => { // for every project:
       const tex = new THREE.CanvasTexture(drawCard(pr, i, null))
       // paint the card (placeholder for now, no photo yet) and turn the canvas into a texture
-      tex.minFilter = THREE.LinearFilter
-      // how to shrink the picture when the card is small. Linear = simple smooth blend
-      // (the default needs extra smaller copies of the image, which isn't worth it here)
+      tex.generateMipmaps = true
+      tex.minFilter = THREE.LinearMipmapLinearFilter
+      tex.anisotropy = 8
+      // how to shrink the picture when the card is small: from ready-made smaller copies of it (mipmaps),
+      // so the words stay steady instead of shimmering/jittering as the card and camera move
 
       const mat = new THREE.ShaderMaterial({
         vertexShader, fragmentShader, transparent: true, side: THREE.DoubleSide,
