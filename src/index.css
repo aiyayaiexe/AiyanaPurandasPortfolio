@@ -85,26 +85,17 @@ body {
         cursor: none;
     }
 }
+/* the normal pointer comes back on the full works page */
+[data-full] { cursor: default; }
+[data-full] a, [data-full] button { cursor: pointer; }
 
 
 /* ================= full works page (#full) ================= */
 
-/* this page scrolls normally (the main page locks scrolling for its timeline) */
-html.full-page {
-    height: auto;
-    overflow: auto;
-    overscroll-behavior: auto;
-}
-html.full-page body {
-    height: auto;
-    overflow: visible; /* the page scrolls, not the body, so wheel and touch both work */
-    overscroll-behavior: auto;
-    touch-action: auto;
-}
-
 /* ---------- the window ---------- */
 
 .window {
+    --fw: #D877BC; /* the full works accent: a pink strong enough to read */
     position: relative;
     z-index: 10;
     width: calc(100% - 2 * var(--spacing-pad));
@@ -154,14 +145,14 @@ html.full-page body {
     height: 24px;
     padding: 0 12px;
     border-radius: 999px;
-    border: 1px solid var(--c3);
+    border: 1px solid var(--fw);
     background: rgba(255, 255, 255, .7);
-    color: var(--c3);
+    color: var(--fw);
     font: 11px var(--font-mono);
     letter-spacing: .06em;
     transition: background .2s, color .2s;
 }
-.home:hover { background: var(--c3); color: #fff; }
+.home:hover { background: var(--fw); color: #fff; }
 .tb {
     display: grid;
     place-items: center;
@@ -237,7 +228,7 @@ html.full-page body {
     opacity: .75;
 }
 .cat:hover { background: rgba(147, 182, 246, .14); opacity: 1; }
-.cat[aria-pressed=true] { background: var(--c3); color: #fff; font-weight: 600; opacity: 1; }
+.cat[aria-pressed=true] { background: var(--fw); color: #fff; font-weight: 600; opacity: 1; }
 
 .pill {
     min-height: 30px;
@@ -247,7 +238,7 @@ html.full-page body {
     background: #fff;
     font: 11px var(--font-mono);
 }
-.pill[aria-pressed=true] { background: #E4E9FB; border-color: var(--c3); }
+.pill[aria-pressed=true] { background: #E4E9FB; border-color: var(--fw); }
 .pill.view { letter-spacing: .1em; text-transform: uppercase; font-size: 10px; background: transparent; border-color: rgba(34, 40, 73, .25); }
 .pill.view[aria-pressed=true] { background: var(--ink); color: #fff; }
 
@@ -255,7 +246,7 @@ html.full-page body {
     padding: 8px 4px 4px;
     border-radius: 10px;
     background: rgba(255, 255, 255, .6);
-    color: var(--c3);
+    color: var(--fw);
     text-align: center;
     font: 400 36px/1 var(--font-mono);
     letter-spacing: .02em;
@@ -264,9 +255,9 @@ html.full-page body {
 
 .cal { width: 100%; border-collapse: collapse; text-align: center; font: 11px var(--font-mono); }
 .cal caption { padding-bottom: 4px; font-weight: 500; font-size: 12px; }
-.cal th { padding: 2px 0; font-weight: 500; color: var(--c3); }
+.cal th { padding: 2px 0; font-weight: 500; color: var(--fw); }
 .cal td { padding: 2px 0; }
-.cal .today { background: var(--c3); color: #fff; border-radius: 4px; }
+.cal .today { background: var(--fw); color: #fff; border-radius: 4px; }
 
 .track { position: relative; flex: 1; height: 2px; background: var(--ink); }
 .track::after { content: ""; position: absolute; left: 38%; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
@@ -286,6 +277,7 @@ html.full-page body {
     background: rgba(255, 255, 255, .7);
 }
 @media (max-width: 767px) { .works { flex: none; height: 75vh; min-height: 420px; } }
+
 .post {
     overflow: hidden;
     border-radius: 14px;
@@ -328,7 +320,7 @@ html.full-page body {
     border: 1px solid rgba(34, 40, 73, .1);
     background: rgba(255, 255, 255, .72);
 }
-.case-custom { background: rgba(255, 255, 255, .4); border: 1px dashed var(--c3); }
+.case-custom { background: rgba(255, 255, 255, .4); border: 1px dashed var(--fw); }
 
 /* ---------- the flat old-style scrollbar ---------- */
 
@@ -337,7 +329,7 @@ html.full-page body {
     flex: none;
     height: 16px;
     border-radius: 8px;
-    background: var(--c3);
+    background: var(--fw);
     color: #fff;
     font-size: 7px;
 }
@@ -355,7 +347,7 @@ html.full-page body {
     gap: 2px;
     min-height: 28px;
     border-radius: 8px;
-    background: var(--c3);
+    background: var(--fw);
     touch-action: none;
 }
 .sb-thumb i { width: 6px; height: 1.5px; background: rgba(255, 255, 255, .9); }

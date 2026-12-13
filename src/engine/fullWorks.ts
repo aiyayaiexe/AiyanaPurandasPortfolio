@@ -1,9 +1,5 @@
-import * as THREE from 'three'
-import { createDisplay } from './setup'
-import { Second } from './particles'
-
 // everything for the full works page (#full) that isn't layout:
-// the project list, the background, the dotted banner and the old-style scrollbar.
+// the project list, its background colours, the dotted banner and the old-style scrollbar.
 // The layout itself is in App.tsx (FullWorks) and the styles are at the bottom of index.css.
 
 
@@ -82,30 +78,12 @@ export const WORKS: WorkProject[] = [
 ]
 
 
-// ---------- background ----------
+// ---------- colours ----------
+// the background blends to these while the full works page is open (same engine, no restart)
 
-// the full works page's background: the same shader background and drifting specks
-// (Second) as the main page, held still on the start screen's blue/purple palette
-
-// lighter than the start screen: mostly purple and soft blue with a lilac blush, like the template
-const COLORS = { bg: '#E6DEFB', c1: '#A98BEF', c2: '#8FB0F7', c3: '#D9BEF3', text: '#222849' }
-
-export function createWorksBackground(canvas: HTMLCanvasElement) {
-  const stage = createDisplay(canvas) // background blobs, grain, vignette
-  const specks = new Second(stage) // the floating dust from the works section
-  const ink = new THREE.Color(COLORS.text) // specks use the text colour, like the main page
-
-  return {
-    update(time: number, mouseX: number, mouseY: number) {
-      // p = 1 is "on the works section" for Second, so it shows at its normal strength
-      specks.update(1, ink, stage.toWorld(mouseX, mouseY), time)
-      stage.render(time, 0, COLORS, mouseX, mouseY) // vel 0 = no scroll glitch on this page
-    },
-    dispose() {
-      stage.dispose()
-    },
-  }
-}
+// the pink look of the Selected work section, with purple in place of the green
+// and a deeper pink (c3) so highlighted text stays readable
+export const FULL_COLORS = { bg: '#F2E8F1', c1: '#E99BD0', c2: '#B8A6EE', c3: '#D877BC', text: '#3A2A42' }
 
 
 // ---------- banner ----------

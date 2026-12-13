@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { createEngine, clamp, win } from "./engine/setup"
-import { createWorksBackground, paintBanner, attachScrollbar, CATEGORIES, WORKS } from "./engine/fullWorks"
+import { paintBanner, attachScrollbar, CATEGORIES, WORKS, FULL_COLORS } from "./engine/fullWorks"
 import type { Category, WorkProject } from "./engine/fullWorks"
 
 const pages = [0,1,2,3,4.5,6,7.5]
@@ -176,8 +176,8 @@ const LINKS = {
 
 //math stuff
 
-//turns colors to numbers
-const hexToRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+//turns colors to numbers (#hex or rgb(...))
+const hexToRgb = (c: string) => c.startsWith('#') ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : c.match(/\d+/g)!.slice(0, 3).map(Number)
 
 //blends colors
 const mix = (a: string, b: string, t: number) => {
@@ -196,6 +196,10 @@ function paletteAt(p: number): palette {
   return { bg: mix(A.bg, B.bg, t), c1: mix(A.c1, B.c1, t), c2: mix(A.c2, B.c2, t), c3: mix(A.c3, B.c3, t), text: mix(A.text, B.text, t) }
 }
 
+//blends a whole palette toward another (used to fade into the full works colours)
+const mixPalette = (a: palette, b: palette, t: number): palette =>
+  ({ bg: mix(a.bg, b.bg, t), c1: mix(a.c1, b.c1, t), c2: mix(a.c2, b.c2, t), c3: mix(a.c3, b.c3, t), text: mix(a.text, b.text, t) })
+
 //run on each element that matches
 const each = (selector: string, fn: (el: HTMLElement, i: number) => void) => document.querySelectorAll<HTMLElement>(selector).forEach(fn)
 
@@ -212,6 +216,9 @@ function useTimeline(){
     let panelScrolledAt = 0
     let vel = 0
     const mouse = { x: innerWidth / 2, y: innerHeight / 2 }
+    // full works page: on or off (nothing in the address bar), and how far it has faded in (0–1)
+    let fullOn = false
+    let fullAmt = 0
 
 
     //movement
@@ -242,6 +249,7 @@ function useTimeline(){
 
     //everytime you scroll
     const onWheel = (e: WheelEvent) => {
+      if (fullOn) return // full works page scrolls on its own
       //how far you scrolll
       const dy = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY 
       //wether resume or normal
@@ -263,7 +271,7 @@ function useTimeline(){
     const onTouchEnd = () => { touchY = null }
     //as finger moves
     const onTouchMove = (e: TouchEvent) => {
-      if (touchY === null) return
+      if (touchY === null || fullOn) return
       //distance
       const dy = touchY - e.touches[0].clientY
       //saves position
@@ -277,7 +285,9 @@ function useTimeline(){
       const link = (e.target as Element).closest<HTMLElement>('[data-go]')
       if (!link) return
       e.preventDefault()
-      goTo(Number(link.dataset.go))
+      if (link.dataset.go === 'full') { fullOn = true; return } // fade the full works page in
+      fullOn = false // anything else fades it out…
+      goTo(Number(link.dataset.go)) // …and glides to that section
     }
 
     //saves the mouse cordinates for the thingy at the bottom
@@ -285,10 +295,9 @@ function useTimeline(){
 
     const engine = createEngine(document.getElementById('stage') as HTMLCanvasElement, PROJECTS)
 
-
     // links like #resume (from the full works page) open that section
     const START: Record<string, number> = { '#work': 1, '#resume': 4.5, '#skills': 6, '#contact': 7.5 }
-       if (location.hash in START) {
+    if (location.hash in START) {
       p = target = START[location.hash] // jump straight there, no glide
       // tidy the address bar a moment later, so React's double start-up in dev still sees the #
       setTimeout(() => history.replaceState(null, '', location.pathname))
@@ -316,12 +325,14 @@ function useTimeline(){
       //stops the glide and snaps if youre almost there
       if (Math.abs(p - target) < 0.0001) p = target
       vel += ((p - before) / Math.max(dt, 1) * 16 - vel) * 0.25       
+      fullAmt += ((fullOn ? 1 : 0) - fullAmt) * (1 - Math.exp(-dt * 0.004)) // full works fades in/out (bigger number = faster)
+      if (Math.abs((fullOn ? 1 : 0) - fullAmt) < 0.001) fullAmt = fullOn ? 1 : 0
 
       
       // colours to css
 
       //blended for position
-      const pal = paletteAt(p)
+      const pal = fullAmt > 0 ? mixPalette(paletteAt(p), FULL_COLORS, fullAmt) : paletteAt(p)
       //makes the css list for the new values of where you are
       const vars = {
         '--bg': pal.bg, '--ink': pal.text, '--c1': pal.c1, '--c2': pal.c2, '--c3': pal.c3,
@@ -330,14 +341,14 @@ function useTimeline(){
       //takes the list and puts it onto the page itself
       Object.entries(vars).forEach(([name, value]) => document.documentElement.style.setProperty(name, value))
       //from engine
-      engine.update({ p, vel, time: now / 1000, dt, colors: pal, mouseX: mouse.x, mouseY: mouse.y })      // sections
+      engine.update({ p, vel, time: now / 1000, dt, colors: pal, full: fullAmt, mouseX: mouse.x, mouseY: mouse.y })      // sections
 
       //for everywhere
       each('[data-scene]', (el) => {
         //the from to
         const from = Number(el.dataset.from), to = Number(el.dataset.to)
         //how much it should be shown
-        const o = win(p, from, to)
+        const o = win(p, from, to) * (1 - fullAmt) // sections fade out while full works is open
         //sets the areas visability
         el.style.opacity = String(o)
         //if it is almost gone, hide so you can't click it
@@ -362,8 +373,18 @@ function useTimeline(){
       const pad4 = (n: number) => String(Math.floor(n)).padStart(4, '0')
       //writes the data for the display parts 
       each('[data-coords]', (el) => { el.textContent = `x ${pad4(mouse.x)} · y ${pad4(mouse.y)}` })
-      each('[data-hint]', (el) => { el.style.opacity = p < 0.2 ? '1' : '0' })
-      each('[data-cursor]', (el) => { el.style.transform = `translate(${mouse.x}px, ${mouse.y}px)` })
+      each('[data-hint]', (el) => { el.style.opacity = p < 0.2 && !fullOn ? '1' : '0' })
+      each('[data-readout]', (el) => { el.style.opacity = String(1 - fullAmt) }) // no mouse readout on full works
+
+      // the full works page fades in like a section (opacity + blur + a small slide)
+      each('[data-full]', (el) => {
+        el.style.opacity = String(fullAmt)
+        el.style.visibility = fullAmt < 0.01 ? 'hidden' : 'visible'
+        el.style.filter = fullAmt < 0.99 ? `blur(${(1 - fullAmt) * 10}px)` : 'none'
+        el.style.transform = fullAmt < 0.999 ? `translateY(${(1 - fullAmt) * 40}px)` : 'none'
+        el.dataset.live = String(fullAmt > 0.5)
+      })
+      each('[data-cursor]', (el) => { el.style.transform = `translate(${mouse.x}px, ${mouse.y}px)`; el.style.opacity = String(1 - fullAmt) }) // no crosshair on full works
 
       //moves the crosshair to the mouse icon after its been invisable
       frameId = requestAnimationFrame(frame)
@@ -424,7 +445,7 @@ function Header() {
       Aiyana Puranda
     </a>
       <nav aria-label="Sections" className="caps flex gap-[22px] text-[11px] max-md:gap-3">
-        <WorkMenu onMain />
+        <WorkMenu />
         <a href="#" data-go="4.5" className={navLink}>Resume</a>
         <a href="#" data-go="6" className={`${navLink} max-md:hidden`}>Skills</a>
         <a href="#" data-go="7.5" className={navLink}>Contact</a>
@@ -434,7 +455,7 @@ function Header() {
 }
 
 
-function Techy({ hint = true }: { hint?: boolean }) {
+function Techy() {
   const [time, setTime] = useState('--:--:--')
   useEffect(() => {
     const tick = () => setTime(new Date().toLocaleTimeString([], { hour12: false }))
@@ -444,14 +465,12 @@ function Techy({ hint = true }: { hint?: boolean }) {
   }, [])
   return (
     <div aria-hidden className="caps pointer-events-none fixed inset-0 z-[15] text-[11px]">
-      <span className="absolute bottom-[18px] right-pad text-right leading-[1.7]">
+      <span data-readout className="absolute bottom-[18px] right-pad text-right leading-[1.7]">
         <span data-coords>x 0000 · y 0000</span><br />{time} local
       </span>
-      {hint && (
-        <span data-hint className="absolute bottom-[22px] left-1/2 -translate-x-1/2 transition-opacity duration-700">
-          scroll ↓
-        </span>
-      )}
+      <span data-hint className="absolute bottom-[22px] left-1/2 -translate-x-1/2 transition-opacity duration-700">
+        scroll ↓
+      </span>
     </div>
   )
 }
@@ -504,7 +523,7 @@ function Works() {
           </li>
         ))}
       </ol>
-        <a href="#full" className="mono-label mt-5 inline-block self-start rounded-full border border-current px-4 py-2 transition-colors hover:bg-white/15">
+      <a href="#" data-go="full" className="mono-label mt-5 inline-block self-start rounded-full border border-current px-4 py-2 transition-colors hover:bg-white/15">
         full works →
       </a>
     </Scene>
@@ -669,15 +688,13 @@ function Cursor() {
   )
 }
 
-//full works page (#full) — the logic lives in engine/fullWorks.ts, the styles at the bottom of index.css
+//full works page — the logic lives in engine/fullWorks.ts, the styles at the bottom of index.css
 
 const showDate = (d: string) => d.replace(/-/g, '. ') + '.' // 2026-11-13 → 2026. 11. 13.
 const two = (n: number) => String(n).padStart(2, '0')
 
-// the "Work" dropdown. "Work" itself only opens the menu (on both pages).
-// onMain = the timeline page, where "selected" scrolls there (data-go); elsewhere it links back.
-function WorkMenu({ onMain }: { onMain: boolean }) {
-  const goSelected = onMain ? { 'data-go': '1' } : {}
+// the "Work" dropdown. "Work" itself only opens the menu.
+function WorkMenu() {
   const item = `${navLink} block whitespace-nowrap`
   return (
     <div className="group relative">
@@ -687,64 +704,29 @@ function WorkMenu({ onMain }: { onMain: boolean }) {
         <span aria-hidden className="inline-block -rotate-90 text-[15px] leading-none transition-transform duration-300 group-focus-within:rotate-0 group-hover:rotate-0">▾</span>
       </button>
       <div className="absolute left-0 top-full hidden flex-col gap-1.5 pt-2 group-focus-within:flex group-hover:flex">
-        <a href={onMain ? '#' : '#work'} {...goSelected} className={item}>selected</a>
-        <a href="#full" className={item}>full</a>
+        <a href="#" data-go="1" className={item}>selected</a>
+        <a href="#" data-go="full" className={item}>full</a>
         <a href={`${import.meta.env.BASE_URL}p5.html`} target="_blank" rel="noopener" className={item}>p5.js ↗</a>
       </div>
     </div>
   )
 }
 
-// background + cursor + x/y readout for the full works page, in one animation loop
-function useFullBackground() {
-  useEffect(() => {
-    document.documentElement.classList.add('full-page') // lets this page scroll (see index.css)
-    const engine = createWorksBackground(document.getElementById('stage') as HTMLCanvasElement)
-    const mouse = { x: innerWidth / 2, y: innerHeight / 2 }
-    const onMouse = (e: PointerEvent) => { mouse.x = e.clientX; mouse.y = e.clientY }
-    addEventListener('pointermove', onMouse)
-    const pad4 = (n: number) => String(Math.floor(n)).padStart(4, '0')
-    let id = 0
-    const frame = (now: number) => {
-      engine.update(now / 1000, mouse.x, mouse.y)
-      each('[data-coords]', (el) => { el.textContent = `x ${pad4(mouse.x)} · y ${pad4(mouse.y)}` })
-      each('[data-cursor]', (el) => { el.style.transform = `translate(${mouse.x}px, ${mouse.y}px)` })
-      id = requestAnimationFrame(frame)
-    }
-    id = requestAnimationFrame(frame)
-    return () => {
-      cancelAnimationFrame(id)
-      removeEventListener('pointermove', onMouse)
-      engine.dispose()
-      document.documentElement.classList.remove('full-page')
-    }
-  }, [])
-}
-
-// which project is open, from the address: #full-atom
+// which project is open on the full works page (nothing in the address bar).
+// any link with data-open="atom" opens that one; data-open="" goes back to the list
 function useOpenProject() {
-  const read = () => WORKS.find((w) => location.hash === `#full-${w.id}`) ?? null
-  const [open, setOpen] = useState<WorkProject | null>(read)
+  const [open, setOpen] = useState<WorkProject | null>(null)
   useEffect(() => {
-    const onHash = () => setOpen(read())
-    addEventListener('hashchange', onHash)
-    return () => removeEventListener('hashchange', onHash)
+    const onClick = (e: MouseEvent) => {
+      const link = (e.target as Element).closest<HTMLElement>('[data-open]')
+      if (!link) return
+      e.preventDefault()
+      setOpen(WORKS.find((w) => w.id === link.dataset.open) ?? null)
+    }
+    addEventListener('click', onClick)
+    return () => removeEventListener('click', onClick)
   }, [])
   return open
-}
-
-function FullHeader() {
-  return (
-    <header className="relative z-20 flex items-center justify-between px-pad py-[18px]">
-      <a href="#" className="font-mono text-[12px] font-medium uppercase tracking-[.2em]">Aiyana Puranda</a>
-      <nav aria-label="Sections" className="caps flex gap-[22px] text-[11px] max-md:gap-3">
-        <WorkMenu onMain={false} />
-        <a href="#resume" className={navLink}>Resume</a>
-        <a href="#skills" className={`${navLink} max-md:hidden`}>Skills</a>
-        <a href="#contact" className={navLink}>Contact</a>
-      </nav>
-    </header>
-  )
 }
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
@@ -791,7 +773,7 @@ function Categories({ cat, setCat, sort, setSort }: { cat: Category | 'all'; set
     <Panel title="category">
       <ul className="flex flex-col gap-0.5">
         {CATEGORIES.map(([key, label]) => (
-          <li key={key}><button type="button" aria-pressed={key === cat} onClick={() => setCat(key)} className="cat">{label}</button></li>
+          <li key={key}><button type="button" aria-pressed={key === cat} onClick={() => setCat(key)} data-open="" className="cat">{label}</button></li>
         ))}
       </ul>
       <div className="mt-2 flex gap-1" role="group" aria-label="Sort">
@@ -882,7 +864,7 @@ function Photo({ project, className = '' }: { project: WorkProject; className?: 
 function WorkLinks({ project, withOpen = true }: { project: WorkProject; withOpen?: boolean }) {
   return (
     <p className="links">
-      {withOpen && <a href={`#full-${project.id}`}>open →</a>}
+      {withOpen && <a href="#" data-open={project.id}>open →</a>}
       {project.play && <a href={project.play} target="_blank" rel="noopener">play ↗</a>}
       {project.source && <a href={project.source} target="_blank" rel="noopener">source ↗</a>}
     </p>
@@ -897,11 +879,11 @@ function Post({ project }: { project: WorkProject }) {
   return (
     <article className="post">
       <div className="post-bar">
-        <h3><a href={`#full-${project.id}`}><span className="text-[var(--c3)]">✦</span> {project.title}</a></h3>
+        <h3><a href="#" data-open={project.id}><span className="text-[var(--c3)]">✦</span> {project.title}</a></h3>
         <time className="mono-label opacity-55">{showDate(project.date)}</time>
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4 p-3.5">
-        <a href={`#full-${project.id}`} tabIndex={-1}><Photo project={project} className="aspect-[16/10]" /></a>
+        <a href="#" data-open={project.id} tabIndex={-1}><Photo project={project} className="aspect-[16/10]" /></a>
         <div>
           <p className="mb-1.5 font-mono text-[12px] tracking-[.06em] opacity-60">{project.tagline}</p>
           <p className="mb-3 text-[15px]">{project.blurb}</p>
@@ -916,7 +898,7 @@ function Post({ project }: { project: WorkProject }) {
 
 function Tile({ project }: { project: WorkProject }) {
   return (
-    <a href={`#full-${project.id}`} className="group block">
+    <a href="#" data-open={project.id} className="group block">
       <Photo project={project} className="aspect-square transition-transform duration-300 group-hover:-translate-y-[3px]" />
       <b className="mt-1.5 block text-[14px] font-medium leading-[1.3]">{project.title}</b>
       <time className="font-mono text-[11px] opacity-60">{showDate(project.date)}</time>
@@ -931,7 +913,7 @@ function CaseStudy({ project }: { project: WorkProject }) {
   const prev = WORKS[(i - 1 + WORKS.length) % WORKS.length], next = WORKS[(i + 1) % WORKS.length]
   return (
     <div className="flex flex-col gap-4">
-      <a href="#full" className="link-u self-start">← all projects</a>
+      <a href="#" data-open="" className="link-u self-start">← all projects</a>
       <section className="case-frame">
         <p className="mono-label mb-2 text-[10px] tracking-[.18em] opacity-60">{showDate(project.date)} · {project.cats.join(' / ')}</p>
         <h1 className="mb-1 text-[clamp(28px,3.2vw,42px)] font-medium leading-[1.1] tracking-[-.02em]"><span className="text-[var(--c3)]">✦</span> {project.title}</h1>
@@ -944,8 +926,8 @@ function CaseStudy({ project }: { project: WorkProject }) {
         <Photo project={project} className="aspect-[21/9]" />
       </section>
       <nav aria-label="More projects" className="mono-label flex justify-between text-[11px]">
-        <a href={`#full-${prev.id}`} className="py-2">← {prev.title}</a>
-        <a href={`#full-${next.id}`} className="py-2">{next.title} →</a>
+        <a href="#" data-open={prev.id} className="py-2">← {prev.title}</a>
+        <a href="#" data-open={next.id} className="py-2">{next.title} →</a>
       </nav>
     </div>
   )
@@ -1006,28 +988,24 @@ function WorksPanel({ cat, sort }: { cat: Category | 'all'; sort: Sort }) {
   )
 }
 
+// the full works page: a layer over the timeline that fades in and out (see useTimeline)
 function FullWorks() {
-  useFullBackground()
   const [cat, setCat] = useState<Category | 'all'>('all')
   const [sort, setSort] = useState<Sort>('new')
-  // picking a category also closes any open case study
-  const pick = (c: Category | 'all') => { setCat(c); if (location.hash !== '#full') location.hash = 'full' }
 
   return (
-    <>
-      <canvas id="stage" aria-hidden className="fixed inset-0 block size-full" />
-      <FullHeader />
+    <section data-full aria-label="Full works" className="no-scrollbar invisible pointer-events-none fixed inset-0 z-[12] overflow-y-auto overscroll-contain touch-pan-y pt-[60px] opacity-0 will-change-[transform,opacity,filter] data-[live=true]:pointer-events-auto">
       <div className="window">
         <div className="titlebar"><span>✦ full works — archive.html</span><span className="wb" aria-hidden><i>_</i><i>□</i><i>×</i></span></div>
         <div className="toolbar">
-          <a href="#" className="home">◀ back to home</a>
+          <a href="#" data-go="0" className="home">◀ back to home</a>
           <span className="tb" aria-hidden>▶</span><span className="tb" aria-hidden>↻</span><span className="tb" aria-hidden>⌂</span>
           <span className="address" aria-hidden>▤ <b>C:\aiyana\works\</b>archive.html</span>
         </div>
         <div className="layout">
           <aside className="flex flex-col gap-3 p-3 md:row-span-2" aria-label="Profile and categories">
             <Profile />
-            <Categories cat={cat} setCat={pick} sort={sort} setSort={setSort} />
+            <Categories cat={cat} setCat={setCat} sort={sort} setSort={setSort} />
             <LocalTime />
             <Calendar />
             <NowPlaying />
@@ -1036,16 +1014,13 @@ function FullWorks() {
           <main className="flex min-h-0 flex-col p-3"><WorksPanel cat={cat} sort={sort} /></main>
         </div>
       </div>
-      <Techy hint={false} />
-      <Cursor />
-    </>
+    </section>
   )
 }
 
 //puts it together
 
-// the timeline page
-function Timeline() {
+export default function App() {
   useTimeline()
   return (
     <>
@@ -1059,20 +1034,8 @@ function Timeline() {
         <Skills />
         <Contact />
       </main>
+      <FullWorks />
       <Cursor />
     </>
   )
-}
-
-// #full shows the full works page, anything else shows the timeline
-const isFull = () => location.hash.startsWith('#full')
-
-export default function App() {
-  const [full, setFull] = useState(isFull)
-  useEffect(() => {
-    const onHash = () => setFull(isFull())
-    addEventListener('hashchange', onHash)
-    return () => removeEventListener('hashchange', onHash)
-  }, [])
-  return full ? <FullWorks /> : <Timeline />
 }
