@@ -248,6 +248,7 @@ function sparkleTexture() {
   x.closePath(); x.fill()
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
+  t.premultiplyAlpha = true // with the material's premultipliedAlpha: no dark outline round each diamond
   return t
 }
 
@@ -277,7 +278,8 @@ export class Sparkles {
       const geo = new THREE.BufferGeometry()
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
-      const mat = new THREE.PointsMaterial({ map, size: size * H, transparent: true, depthWrite: false, opacity: 0, vertexColors: true })
+      const mat = new THREE.PointsMaterial({ map, size: size * H, transparent: true, depthWrite: false, opacity: 0, vertexColors: true, premultipliedAlpha: true })
+      // premultipliedAlpha (with the texture's below): the soft edge fades out in the diamond's own colour, not a dark rim
       const pts = new THREE.Points(geo, mat)
       pts.renderOrder = -1 // drawn first, so the project cards cover them
       pts.frustumCulled = false

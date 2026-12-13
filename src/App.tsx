@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { createEngine, clamp, win } from "./engine/setup"
-import { bannerDots, CATEGORIES, WORKS, FULL_COLORS } from "./engine/fullWorks"
+import { bannerDots, BANNER_PAD, CATEGORIES, WORKS, FULL_COLORS } from "./engine/fullWorks"
 import type { Category, WorkProject } from "./engine/fullWorks"
 
 const pages = [0,1,2,3,4.5,6,7.5]
@@ -734,19 +734,20 @@ function useOpenProject() {
 const fwMono = 'font-mono tracking-[.04em]'
 const pillBtn = 'min-h-11 rounded-full border border-[rgba(58,42,66,.3)] px-5 font-mono text-[14px] uppercase tracking-[.08em] transition-colors'
 
-// the dotted "full works" title with sparkles (the title's dots move away from the mouse)
+// the dotted "full works" title with dotted sparkles (all their dots move away from the mouse)
 function Banner({ title }: { title: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    const dots = bannerDots(ref.current!, title) // the title's dots move away from the mouse
+    const dots = bannerDots(ref.current!, title) // the dots move away from the mouse
     document.fonts.ready.then(dots.layout) // redo once Playfair has loaded
     const ro = new ResizeObserver(dots.layout)
     ro.observe(ref.current!)
     return () => { ro.disconnect(); dots.dispose() }
   }, [title])
   return (
-    <div className="h-[clamp(120px,14vw,190px)]">
-      <canvas ref={ref} aria-hidden className="block size-full" />
+    <div className="relative h-[clamp(120px,14vw,190px)]">
+      {/* the canvas reaches BANNER_PAD past the banner on every side, so pushed dots aren't cut off at its edges */}
+      <canvas ref={ref} aria-hidden className="pointer-events-none absolute block" style={{ inset: -BANNER_PAD, width: `calc(100% + ${BANNER_PAD * 2}px)`, height: `calc(100% + ${BANNER_PAD * 2}px)` }} />
       <h1 className="sr-only">{title}</h1>
     </div>
   )
@@ -934,7 +935,7 @@ function FullWorks() {
 
   // pt-[54px]: the header text is 18px from the top and 18px tall, so the page starts 18px below it — the same gap
   return (
-    <section data-full aria-label="Full works" className="no-scrollbar invisible pointer-events-none fixed inset-0 z-[12] overflow-y-auto overscroll-contain touch-pan-y pt-[54px] text-[#3A2A42] opacity-0 will-change-[transform,opacity,filter] data-[live=true]:pointer-events-auto">
+    <section data-full aria-label="Full works" className="no-scrollbar invisible pointer-events-none fixed inset-0 z-[12] overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y pt-[54px] text-[#3A2A42] opacity-0 will-change-[transform,opacity,filter] data-[live=true]:pointer-events-auto">
       <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-pad pb-24 pt-2">
         {open ? (
           <>
