@@ -259,6 +259,7 @@ export type Frame = {
   time: number // seconds since the page loaded
   dt: number // milliseconds since the last frame
   colors: { bg: string; c1: string; c2: string; c3: string; text: string }
+  full?: number // 0 = the timeline, 1 = the full works page is open on top
   mouseX: number // pixels
   mouseY: number
 }
@@ -291,11 +292,17 @@ export function createEngine(canvas: HTMLCanvasElement, projects: CardProject[])
       ink.set(f.colors.text) // this frame's text colour (the particles use it)
       const mouse = stage.toWorld(f.mouseX, f.mouseY) // mouse in 3D units
       first.update(f.p, ink, mouse, f.dt) // move every effect for this frame
-      second.update(f.p, ink, mouse, f.time)
+      second.update(f.p, ink, mouse, f.time, f.full ?? 0)
       cards.update(f.p, f.vel, f.time)
       third.update(f.p, ink, f.time, mouse)
       fourth.update(f.p, ink, f.time)
       fifth.update(f.p, mouse, f.dt)
+      // full works page open: fade every effect except the floating specks (second)
+      const k = 1 - (f.full ?? 0)
+      if (k < 1) stage.scene.traverse((o) => {
+        const mat = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined
+        if (o !== second.P.pts && mat?.uniforms?.uOpacity) mat.uniforms.uOpacity.value *= k
+      })
       stage.render(f.time, f.vel, f.colors, f.mouseX, f.mouseY) // …then draw it all
     },
     dispose() {

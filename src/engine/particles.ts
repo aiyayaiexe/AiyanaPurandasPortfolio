@@ -183,13 +183,14 @@ export class Second {
     this.v[i * 2 + 1] = 0
   }
 
-  update(p: number, ink: THREE.Color, mouse: Vec, time: number) {
-    // hidden only in the skills tunnel (now also shows on the works page)
-    const opacity = 0.5 * (1 - win(p, 5.8, 6.4, 0.4))
+    update(p: number, ink: THREE.Color, mouse: Vec, time: number, full = 0) {
+    // hidden only in the skills tunnel (now also shows on the works page),
+    // and always shown while the full works page is open (full = 0 → 1)
+    const opacity = 0.5 * (1 - win(p, 5.8, 6.4, 0.4) * (1 - full))
     this.P.mat.uniforms.uOpacity.value = opacity
     this.P.mat.uniforms.uTint.value.copy(ink)
     this.P.pts.visible = opacity > 0.01
-    if (!this.P.pts.visible) return
+    // no early return: they keep drifting even while hidden, so they never freeze or jump
 
     const { pos, sz } = this.P
     const hw = this.stage.view.W * 0.6, hh = this.stage.view.H * 0.6 // just past the screen edges
@@ -214,10 +215,10 @@ export class Second {
       pos[j + 1] += this.v[k + 1]
 
       // drifted off screen → disappear and fade back in somewhere random
-      if (Math.abs(pos[j]) > hw * s || Math.abs(pos[j + 1]) > hh * s) {
-        this.place(i)
-        this.life[i] = 0
-      }
+            // drifted off screen → come back in on the opposite edge (no popping in and out)
+      if (Math.abs(pos[j]) > hw * s) pos[j] = -Math.sign(pos[j]) * hw * s
+      if (Math.abs(pos[j + 1]) > hh * s) pos[j + 1] = -Math.sign(pos[j + 1]) * hh * s
+      
       this.life[i] = Math.min(1, this.life[i] + 0.01) // fade in over about 1.5 seconds
       sz[i] = this.base[i] * smooth(0, 1, this.life[i]) // size grows from 0, so it softly appears
     }
