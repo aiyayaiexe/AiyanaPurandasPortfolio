@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { createEngine, clamp, win } from "./engine/setup"
-import { paintBanner, attachScrollbar, CATEGORIES, WORKS, FULL_COLORS } from "./engine/fullWorks"
+import { paintBanner, CATEGORIES, WORKS, FULL_COLORS } from "./engine/fullWorks"
 import type { Category, WorkProject } from "./engine/fullWorks"
 
 const pages = [0,1,2,3,4.5,6,7.5]
@@ -688,10 +688,9 @@ function Cursor() {
   )
 }
 
-//full works page — the logic lives in engine/fullWorks.ts, the styles at the bottom of index.css
+//full works page — the project list and banner drawing live in engine/fullWorks.ts
 
 const showDate = (d: string) => d.replace(/-/g, '. ') + '.' // 2026-11-13 → 2026. 11. 13.
-const two = (n: number) => String(n).padStart(2, '0')
 
 // the "Work" dropdown. "Work" itself only opens the menu.
 function WorkMenu() {
@@ -722,6 +721,7 @@ function useOpenProject() {
       if (!link) return
       e.preventDefault()
       setOpen(WORKS.find((w) => w.id === link.dataset.open) ?? null)
+      document.querySelector('[data-full]')?.scrollTo({ top: 0 }) // start the new view at the top
     }
     addEventListener('click', onClick)
     return () => removeEventListener('click', onClick)
@@ -729,108 +729,11 @@ function useOpenProject() {
   return open
 }
 
-function Panel({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="panel">
-      <h2 className="panel-title">{title}</h2>
-      <div className="p-3">{children}</div>
-    </section>
-  )
-}
+// shared looks for the full works page
+const fwMono = 'font-mono tracking-[.04em]'
+const pillBtn = 'min-h-11 rounded-full border border-[rgba(58,42,66,.3)] px-5 font-mono text-[14px] uppercase tracking-[.08em] transition-colors'
 
-function PhotoIcon({ label, person = false }: { label: string; person?: boolean }) {
-  return (
-    <span className="flex size-full flex-col items-center justify-center gap-1.5 font-mono text-[10px] uppercase tracking-[.14em] opacity-45">
-      {person
-        ? <svg width="26" height="22" viewBox="0 0 26 22" aria-hidden><circle cx="13" cy="8" r="5" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M3 21 C4 14 22 14 23 21" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
-        : <svg width="26" height="22" viewBox="0 0 26 22" aria-hidden><rect x="1" y="1" width="24" height="20" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" /><circle cx="8" cy="7" r="2.2" fill="currentColor" /><path d="M2 19 L10 11 L15 15 L19 12 L24 17" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>}
-      <span>{label}</span>
-    </span>
-  )
-}
-
-function Profile() {
-  return (
-    <Panel title="profile">
-      <div className="photo aspect-[1.15]"><PhotoIcon label="your photo" person /></div>
-      <p className="mt-2 text-[18px] font-normal tracking-[-.01em]">Aiyana Puranda</p>
-      <p className="online mono-label text-[10px] text-[var(--c3)]">online!</p>
-      <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-2 text-[13px]">
-        <dt className="mono-label text-[10px] leading-[1.9] opacity-60">mood</dt><dd>making things</dd>
-        <dt className="mono-label text-[10px] leading-[1.9] opacity-60">based</dt><dd>new york</dd>
-      </dl>
-      <p className="mono-label mt-1.5 text-[10px]">
-        view my: <a className="underline text-[var(--c3)]" href="#resume">resume</a> | <a className="underline text-[var(--c3)]" href={LINKS.github} target="_blank" rel="noopener">github</a> | <a className="underline text-[var(--c3)]" href={LINKS.itch} target="_blank" rel="noopener">itch</a>
-      </p>
-    </Panel>
-  )
-}
-
-type Sort = 'new' | 'old' | 'az'
-
-function Categories({ cat, setCat, sort, setSort }: { cat: Category | 'all'; setCat: (c: Category | 'all') => void; sort: Sort; setSort: (s: Sort) => void }) {
-  return (
-    <Panel title="category">
-      <ul className="flex flex-col gap-0.5">
-        {CATEGORIES.map(([key, label]) => (
-          <li key={key}><button type="button" aria-pressed={key === cat} onClick={() => setCat(key)} data-open="" className="cat">{label}</button></li>
-        ))}
-      </ul>
-      <div className="mt-2 flex gap-1" role="group" aria-label="Sort">
-        {([['new', 'newest'], ['old', 'oldest'], ['az', 'a–z']] as [Sort, string][]).map(([k, l]) => (
-          <button key={k} type="button" aria-pressed={k === sort} onClick={() => setSort(k)} className="pill flex-1">{l}</button>
-        ))}
-      </div>
-    </Panel>
-  )
-}
-
-function LocalTime() {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => { const id = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(id) }, [])
-  const h = now.getHours()
-  return (
-    <Panel title="local time">
-      <div className="clock">{two(h % 12 || 12)}:{two(now.getMinutes())}<small>{h < 12 ? 'AM' : 'PM'}</small></div>
-      <p className="mono-label mt-1.5 text-center text-[10px] opacity-60">EST</p>
-    </Panel>
-  )
-}
-
-function Calendar() {
-  const [now] = useState(() => new Date())
-  const y = now.getFullYear(), m = now.getMonth()
-  const blanks = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate()
-  const cells = [...Array(blanks).fill(0), ...Array.from({ length: days }, (_, i) => i + 1)]
-  const weeks = Array.from({ length: Math.ceil(cells.length / 7) }, (_, i) => cells.slice(i * 7, i * 7 + 7))
-  return (
-    <Panel title="calendar">
-      <table className="cal">
-        <caption>‹ {now.toLocaleString('en', { month: 'long' })} {y} ›</caption>
-        <thead><tr>{'SMTWTFS'.split('').map((d, i) => <th key={i}>{d}</th>)}</tr></thead>
-        <tbody>
-          {weeks.map((wk, i) => <tr key={i}>{wk.map((d, j) => <td key={j} className={d === now.getDate() ? 'today' : ''}>{d || ''}</td>)}</tr>)}
-        </tbody>
-      </table>
-    </Panel>
-  )
-}
-
-function NowPlaying() {
-  const [playing, setPlaying] = useState(false)
-  return (
-    <Panel title="now playing">
-      <p className="mb-1.5 text-[13px]">add a song ♪ <span className="opacity-60">artist</span></p>
-      <div className="flex items-center gap-1.5 font-mono text-[11px]"><span>01:43</span><i className="track" /><span>03:50</span></div>
-      <div className="mt-1.5 flex justify-center gap-1.5">
-        <button type="button" className="round" aria-label="Previous">⏮</button>
-        <button type="button" className="round" aria-label={playing ? 'Pause' : 'Play'} onClick={() => setPlaying(!playing)}>{playing ? '❚❚' : '▶'}</button>
-        <button type="button" className="round" aria-label="Next">⏭</button>
-      </div>
-    </Panel>
-  )
-}
-
+// the dotted "full works" title with sparkles
 function Banner({ title }: { title: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -842,7 +745,7 @@ function Banner({ title }: { title: string }) {
     return () => ro.disconnect()
   }, [title])
   return (
-    <div className="banner">
+    <div className="h-[clamp(120px,14vw,190px)]">
       <canvas ref={ref} aria-hidden className="block size-full" />
       <h1 className="sr-only">{title}</h1>
     </div>
@@ -853,167 +756,200 @@ function Banner({ title }: { title: string }) {
 function Photo({ project, className = '' }: { project: WorkProject; className?: string }) {
   const [broken, setBroken] = useState(false)
   return (
-    <span className={`photo ${className}`}>
+    <span className={`block overflow-hidden rounded-[14px] border border-white/80 bg-[rgba(184,166,238,.3)] shadow-[0_30px_60px_-40px_rgba(58,42,66,.55)] ${className}`}>
       {project.image && !broken
         ? <img src={import.meta.env.BASE_URL + project.image} alt={project.title} onError={() => setBroken(true)} className="size-full object-cover" />
-        : <PhotoIcon label="photo" />}
+        : <span className="mono-label flex size-full items-center justify-center text-[var(--fw-soft)]">photo</span>}
     </span>
   )
 }
 
-function WorkLinks({ project, withOpen = true }: { project: WorkProject; withOpen?: boolean }) {
+// ✦ date —— category ● status
+function Meta({ project, size = 'text-[15px]' }: { project: WorkProject; size?: string }) {
   return (
-    <p className="links">
-      {withOpen && <a href="#" data-open={project.id}>open →</a>}
-      {project.play && <a href={project.play} target="_blank" rel="noopener">play ↗</a>}
-      {project.source && <a href={project.source} target="_blank" rel="noopener">source ↗</a>}
+    <p className={`${fwMono} ${size} flex flex-wrap items-center gap-3`}>
+      <span className="text-[var(--fw-pink)]">✦ {showDate(project.date)}</span>
+      <span aria-hidden className="h-px w-7 bg-[rgba(58,42,66,.35)]" />
+      <span className="text-[var(--fw-soft)]">{project.cats.join(' / ')}</span>
+      {project.status && <span className="text-[var(--fw-pink)]">● {project.status}</span>}
     </p>
   )
 }
 
-const Tags = ({ tech }: { tech: string[] }) => (
-  <ul className="mb-3 flex flex-wrap gap-1.5">{tech.map((t) => <li key={t} className="tag">{t}</li>)}</ul>
+const Tags = ({ tech, size = 'text-[14px]' }: { tech: string[]; size?: string }) => (
+  <ul className="flex flex-wrap gap-2.5">
+    {tech.map((t) => <li key={t} className={`${fwMono} ${size} rounded-full border border-[rgba(58,42,66,.3)] bg-white/25 px-4 py-2 lowercase`}>{t}</li>)}
+  </ul>
 )
 
-function Post({ project }: { project: WorkProject }) {
+function WorkLinks({ project, withOpen = true, size = 'text-[16px]' }: { project: WorkProject; withOpen?: boolean; size?: string }) {
   return (
-    <article className="post">
-      <div className="post-bar">
-        <h3><a href="#" data-open={project.id}><span className="text-[var(--c3)]">✦</span> {project.title}</a></h3>
-        <time className="mono-label opacity-55">{showDate(project.date)}</time>
+    <p className={`${fwMono} ${size} flex flex-wrap gap-7`}>
+      {withOpen && <a href="#" data-open={project.id} className="py-1 text-[var(--fw-pink)] hover:underline">open ↗</a>}
+      {project.play && <a href={project.play} target="_blank" rel="noopener" className="py-1 hover:underline">play</a>}
+      {project.source && <a href={project.source} target="_blank" rel="noopener" className="py-1 hover:underline">source</a>}
+    </p>
+  )
+}
+
+// one project in the rows view: big photo on one side, words on the other (sides swap every row)
+function Row({ project, flip }: { project: WorkProject; flip: boolean }) {
+  return (
+    <article className={`flex flex-wrap items-center gap-16 border-t border-[rgba(58,42,66,.15)] py-12 max-md:gap-8 ${flip ? 'flex-row-reverse' : ''}`}>
+      <a href="#" data-open={project.id} tabIndex={-1} className="min-w-0 flex-[1.35_1_480px] max-md:basis-full">
+        <Photo project={project} className="aspect-[16/10]" />
+      </a>
+      <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-[18px]">
+        <Meta project={project} />
+        <h2 className="text-[clamp(34px,3.4vw,48px)] font-medium leading-[1.05] tracking-[-.02em]">{project.title}</h2>
+        <p className={`${fwMono} text-[17px] text-[var(--fw-soft)]`}>{project.tagline}</p>
+        <p className="text-[19px] leading-[1.6]">{project.blurb}</p>
+        <Tags tech={project.tech} />
+        <WorkLinks project={project} />
       </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4 p-3.5">
-        <a href="#" data-open={project.id} tabIndex={-1}><Photo project={project} className="aspect-[16/10]" /></a>
-        <div>
-          <p className="mb-1.5 font-mono text-[12px] tracking-[.06em] opacity-60">{project.tagline}</p>
-          <p className="mb-3 text-[15px]">{project.blurb}</p>
-          <Tags tech={project.tech} />
-          <WorkLinks project={project} />
-        </div>
-      </div>
-      <p className="mx-3.5 border-t border-[rgba(34,40,73,.08)] pb-2.5 pt-2 font-mono text-[11px] tracking-[.08em] opacity-60">{project.cats.join(' / ')}</p>
     </article>
   )
 }
 
+// one project in the grid view (three across)
 function Tile({ project }: { project: WorkProject }) {
   return (
-    <a href="#" data-open={project.id} className="group block">
-      <Photo project={project} className="aspect-square transition-transform duration-300 group-hover:-translate-y-[3px]" />
-      <b className="mt-1.5 block text-[14px] font-medium leading-[1.3]">{project.title}</b>
-      <time className="font-mono text-[11px] opacity-60">{showDate(project.date)}</time>
-    </a>
+    <article className="flex flex-col gap-3.5">
+      <a href="#" data-open={project.id} tabIndex={-1}><Photo project={project} className="aspect-[16/10] rounded-xl" /></a>
+      <Meta project={project} size="text-[14px]" />
+      <h2 className="text-[28px] font-medium leading-[1.1] tracking-[-.02em]">{project.title}</h2>
+      <p className={`${fwMono} text-[15px] text-[var(--fw-soft)]`}>{project.tagline}</p>
+      <Tags tech={project.tech} size="text-[13px]" />
+      <WorkLinks project={project} size="text-[14px]" />
+    </article>
   )
 }
 
-// a project's case study. The top part is the same for every project;
-// the dashed area underneath is where each project's own design goes.
+const csHeading = 'mono-label mb-3.5 text-[13px] text-[var(--fw-soft)]'
+
+// a project's own page ("open ↗"). Sections only show once you fill them in in fullWorks.ts
 function CaseStudy({ project }: { project: WorkProject }) {
   const i = WORKS.indexOf(project)
   const prev = WORKS[(i - 1 + WORKS.length) % WORKS.length], next = WORKS[(i + 1) % WORKS.length]
   return (
-    <div className="flex flex-col gap-4">
-      <a href="#" data-open="" className="link-u self-start">← all projects</a>
-      <section className="case-frame">
-        <p className="mono-label mb-2 text-[10px] tracking-[.18em] opacity-60">{showDate(project.date)} · {project.cats.join(' / ')}</p>
-        <h1 className="mb-1 text-[clamp(28px,3.2vw,42px)] font-medium leading-[1.1] tracking-[-.02em]"><span className="text-[var(--c3)]">✦</span> {project.title}</h1>
-        <p className="mb-2.5 font-mono text-[12px] tracking-[.06em] opacity-60">{project.tagline}</p>
-        <Tags tech={project.tech} />
-        <WorkLinks project={project} withOpen={false} />
-      </section>
-      <section className="case-frame case-custom">
-        <p className="mono-label mb-3 text-[10px] tracking-[.18em] opacity-60">your custom design area</p>
-        <Photo project={project} className="aspect-[21/9]" />
-      </section>
-      <nav aria-label="More projects" className="mono-label flex justify-between text-[11px]">
-        <a href="#" data-open={prev.id} className="py-2">← {prev.title}</a>
-        <a href="#" data-open={next.id} className="py-2">{next.title} →</a>
+    <article className="flex flex-col gap-7">
+      <div className="flex flex-col gap-4">
+        <Meta project={project} size="text-[16px]" />
+        <h1 className="text-[clamp(44px,5.4vw,76px)] font-medium leading-none tracking-[-.03em]">{project.title}</h1>
+        <p className={`${fwMono} text-[20px] text-[var(--fw-soft)]`}>{project.tagline}</p>
+      </div>
+      <Photo project={project} className="aspect-video" />
+      <div className="flex flex-wrap gap-14 pt-5">
+        <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-9">
+          <section>
+            <h2 className={csHeading}>overview</h2>
+            <p className="text-[21px] leading-[1.65]">{project.blurb}</p>
+            {project.about && <p className="mt-4 text-[19px] leading-[1.65]">{project.about}</p>}
+          </section>
+          {project.made && (
+            <section>
+              <h2 className={csHeading}>how it's made</h2>
+              <p className="text-[19px] leading-[1.65]">{project.made}</p>
+            </section>
+          )}
+        </div>
+        <aside className="flex max-w-[320px] flex-[1_1_260px] flex-col gap-7 self-start rounded-2xl border border-white/70 bg-white/30 p-6">
+          {project.role && <div><h2 className={csHeading}>role</h2><p className="text-[17px]">{project.role}</p></div>}
+          <div><h2 className={csHeading}>built with</h2><Tags tech={project.tech} /></div>
+          <div><h2 className={csHeading}>year</h2><p className="text-[17px]">{project.date.slice(0, 4)}</p></div>
+          <WorkLinks project={project} withOpen={false} />
+        </aside>
+      </div>
+      {project.process && project.process.length > 0 && (
+        <section className="pt-5">
+          <h2 className={csHeading}>process</h2>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-6">
+            {project.process.map((pic) => (
+              <figure key={pic.image} className="flex flex-col gap-2.5">
+                <img src={import.meta.env.BASE_URL + pic.image} alt={pic.caption} className="aspect-[4/3] w-full rounded-[14px] border border-white/80 object-cover" />
+                <figcaption className={`${fwMono} text-[14px] text-[var(--fw-soft)]`}>{pic.caption}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+      {project.learned && (
+        <section>
+          <h2 className={csHeading}>what I learned</h2>
+          <p className="text-[19px] leading-[1.65]">{project.learned}</p>
+        </section>
+      )}
+      <nav aria-label="More projects" className={`${fwMono} flex justify-between gap-6 border-t border-[rgba(58,42,66,.15)] pt-8 text-[16px]`}>
+        <a href="#" data-open={prev.id} className="py-2.5 hover:underline">← {prev.title}</a>
+        <a href="#" data-open={next.id} className="py-2.5 hover:underline">{next.title} →</a>
       </nav>
-    </div>
+    </article>
   )
 }
 
-// ▲ / ▼ on the scrollbar: scroll a bit, keep going while held
-function ArrowButton({ dir, target }: { dir: 1 | -1; target: { current: HTMLDivElement | null } }) {
-  const hold = useRef(0)
-  const step = () => target.current?.scrollBy({ top: dir * 70 })
-  const stop = () => clearInterval(hold.current)
-  return (
-    <button type="button" tabIndex={-1} aria-hidden className="sb-btn"
-      onPointerDown={(e) => { e.preventDefault(); step(); stop(); hold.current = setInterval(step, 90) }}
-      onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}>
-      {dir < 0 ? '▲' : '▼'}
-    </button>
-  )
-}
+const ROWS_SVG = <svg aria-hidden width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="2" y="3" width="14" height="5" rx="1" /><rect x="2" y="10" width="14" height="5" rx="1" /></svg>
+const GRID_SVG = <svg aria-hidden width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.4">{[1.5, 7, 12.5].flatMap((x) => [2, 10].map((y) => <rect key={`${x}-${y}`} x={x} y={y} width="4" height="6" rx="1" />))}</svg>
 
-function WorksPanel({ cat, sort }: { cat: Category | 'all'; sort: Sort }) {
-  const open = useOpenProject()
-  const [view, setView] = useState<'list' | 'grid'>(() => (localStorage.getItem('works-view') === 'grid' ? 'grid' : 'list'))
-  useEffect(() => { localStorage.setItem('works-view', view) }, [view])
-  const list = useRef<HTMLDivElement>(null), track = useRef<HTMLDivElement>(null), thumb = useRef<HTMLDivElement>(null)
-  useEffect(() => attachScrollbar(list.current!, track.current!, thumb.current!), []) // the works list scrolls on its own
-  useEffect(() => { list.current?.scrollTo({ top: 0 }) }, [open, cat])
+// the list: category pills, the rows / grid switch, then the projects
+function WorksList() {
+  const [cat, setCat] = useState<Category | 'all'>('all')
+  const [view, setView] = useState<'rows' | 'grid'>(() => {
+    try { return localStorage.getItem('works-view') === 'grid' ? 'grid' : 'rows' } catch { return 'rows' }
+  })
+  useEffect(() => { try { localStorage.setItem('works-view', view) } catch { /* private mode: just don't remember */ } }, [view])
 
   const shown = WORKS
     .filter((w) => cat === 'all' || w.cats.includes(cat))
-    .sort((a, b) => (sort === 'az' ? a.title.localeCompare(b.title) : sort === 'new' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)))
+    .sort((a, b) => b.date.localeCompare(a.date)) // newest first
 
   return (
-    <div className="works">
-      <div ref={list} tabIndex={0} aria-label="Works" className="no-scrollbar min-h-0 flex-1 overflow-y-auto p-4">
-        {open ? <CaseStudy project={open} /> : (
-          <>
-            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
-              <p className="font-mono text-[11px] tracking-[.08em] opacity-60">blurbs and dates are sample text to swap for your own.</p>
-              <div className="flex gap-0.5" role="group" aria-label="View">
-                {(['list', 'grid'] as const).map((v) => (
-                  <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)} className="pill view">{v}</button>
-                ))}
-              </div>
-            </div>
-            {!shown.length && <p className="py-10 text-center opacity-60">nothing here yet ✦</p>}
-            {view === 'list'
-              ? <div className="flex flex-col gap-5">{shown.map((w) => <Post key={w.id} project={w} />)}</div>
-              : <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-4 gap-y-6">{shown.map((w) => <Tile key={w.id} project={w} />)}</div>}
-          </>
-        )}
+    <>
+      <div className="mb-6 mt-1 flex flex-wrap items-center justify-between gap-4">
+        <div role="group" aria-label="Categories" className="flex flex-wrap gap-2.5">
+          {CATEGORIES.map(([key, label]) => (
+            <button key={key} type="button" aria-pressed={key === cat} onClick={() => setCat(key)}
+              className={`${pillBtn} ${key === cat ? 'bg-white/55' : 'opacity-70 hover:opacity-100'}`}>{label}</button>
+          ))}
+        </div>
+        <div role="group" aria-label="Layout" className="flex gap-1 rounded-full border border-[rgba(58,42,66,.3)] p-1">
+          {([['rows', 'rows', ROWS_SVG], ['grid', 'grid', GRID_SVG]] as const).map(([v, label, icon]) => (
+            <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}
+              className={`flex min-h-10 items-center gap-2 rounded-full px-4 font-mono text-[13px] uppercase tracking-[.08em] ${v === view ? 'bg-white/60' : 'opacity-70 hover:opacity-100'}`}>
+              {icon}{label}
+            </button>
+          ))}
+        </div>
       </div>
-      <div className="scrollbar" aria-hidden>
-        <ArrowButton dir={-1} target={list} />
-        <div ref={track} className="sb-track"><div ref={thumb} className="sb-thumb"><i /><i /><i /></div></div>
-        <ArrowButton dir={1} target={list} />
-      </div>
-    </div>
+      {!shown.length && <p className="py-16 text-center text-[var(--fw-soft)]">nothing here yet ✦</p>}
+      {view === 'rows'
+        ? <div>{shown.map((w, i) => <Row key={w.id} project={w} flip={i % 2 === 1} />)}</div>
+        : <div className="grid grid-cols-[repeat(auto-fill,minmax(min(320px,100%),1fr))] gap-x-7 gap-y-10 pt-2">{shown.map((w) => <Tile key={w.id} project={w} />)}</div>}
+    </>
   )
 }
 
 // the full works page: a layer over the timeline that fades in and out (see useTimeline)
 function FullWorks() {
-  const [cat, setCat] = useState<Category | 'all'>('all')
-  const [sort, setSort] = useState<Sort>('new')
+  const open = useOpenProject()
+  const back = `mono-label self-start py-3 text-[13px] hover:underline`
 
-  // pt-[54px]: the header text is 18px from the top and 18px tall, so the window starts 18px below it — the same gap
+  // pt-[54px]: the header text is 18px from the top and 18px tall, so the page starts 18px below it — the same gap
   return (
-    <section data-full aria-label="Full works" className="no-scrollbar invisible pointer-events-none fixed inset-0 z-[12] overflow-y-auto overscroll-contain touch-pan-y pt-[54px] opacity-0 will-change-[transform,opacity,filter] data-[live=true]:pointer-events-auto">
-      <div className="window">
-        <div className="titlebar"><span>✦ full works — archive.html</span><span className="wb" aria-hidden><i>_</i><i>□</i><i>×</i></span></div>
-        <div className="toolbar">
-          <a href="#" data-go="0" className="home">◀ back to home</a>
-          <span className="tb" aria-hidden>▶</span><span className="tb" aria-hidden>↻</span><span className="tb" aria-hidden>⌂</span>
-          <span className="address" aria-hidden>▤ <b>C:\aiyana\works\</b>archive.html</span>
-        </div>
-        <div className="layout">
-          <aside className="flex flex-col gap-3 p-3 md:row-span-2" aria-label="Profile and categories">
-            <Profile />
-            <Categories cat={cat} setCat={setCat} sort={sort} setSort={setSort} />
-            <LocalTime />
-            <Calendar />
-            <NowPlaying />
-          </aside>
-          <div className="p-3 pb-0 max-md:order-first"><Banner title="full works" /></div>
-          <main className="flex min-h-0 flex-col p-3"><WorksPanel cat={cat} sort={sort} /></main>
-        </div>
+    <section data-full aria-label="Full works" className="no-scrollbar invisible pointer-events-none fixed inset-0 z-[12] overflow-y-auto overscroll-contain touch-pan-y pt-[54px] text-[#3A2A42] opacity-0 will-change-[transform,opacity,filter] data-[live=true]:pointer-events-auto">
+      <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-pad pb-24 pt-2">
+        {open ? (
+          <>
+            {/* different keys so React never reuses one link as the other mid-click */}
+            <a key="to-list" href="#" data-open="" className={back}>← all works</a>
+            <CaseStudy key={open.id} project={open} />
+          </>
+        ) : (
+          <>
+            <a key="to-home" href="#" data-go="0" className={back}>← back to home</a>
+            <Banner title="full works" />
+            <WorksList />
+          </>
+        )}
       </div>
     </section>
   )
