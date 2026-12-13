@@ -61,17 +61,7 @@ const postFragment = `
     vec2 uv = vUv, c = uv - 0.5;
     uv = 0.5 + c * (1.0 - dot(c, c) * 0.12 * v);                     // lens bulge
     uv.x += sin(uv.y * 24.0 + uTime * 4.0) * 0.006 * v;              // wave
-    // glitch rows: the screen is cut into 70 strips, and a few of them jump sideways.
-    //   0.996 = how rare they are when still (closer to 1 = fewer; was 0.985)
-    //   0.04  = how many more appear while you scroll (smaller = fewer; was 0.08)
-    //   5.0   = how many times a second they change (smaller = slower; was 12.0)
-    //   0.05  = how far a strip jumps (smaller = subtler; was 0.06)
-    float row = floor(uv.y * 70.0);
-    float tick = floor(uTime * 5.0);
-    if (hash(vec2(row, tick)) > 0.996 - v * 0.04)
-      uv.x += (hash(vec2(row, tick + 0.5)) - 0.5) * 0.05 * (0.2 + v);
-    float s = 0.0004 + 0.007 * v;                                    // RGB split
-    vec3 col = vec3(texture2D(tPicture, uv + vec2(s, 0.0)).r, texture2D(tPicture, uv).g, texture2D(tPicture, uv - vec2(s, 0.0)).b);
+    vec3 col = texture2D(tPicture, uv).rgb;                          // (the RGB split is gone)
     col += (hash(vUv * 800.0 + uTime) - 0.5) * 0.07;                 // film grain
     col *= 1.0 - dot(c, c) * 0.55;                                   // darker edges
     gl_FragColor = vec4(col, 1.0);

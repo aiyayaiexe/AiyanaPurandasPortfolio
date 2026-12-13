@@ -159,7 +159,7 @@ export class Second {
   base: Float32Array // each speck's normal size
   life: Float32Array // 0 → 1 while a speck fades in after appearing
 
-  constructor(stage: Stage, n = 300) {
+  constructor(stage: Stage, n = 600) {
     this.stage = stage
     this.n = n
     this.P = makePoints(n, { size: 2.4 })
@@ -184,9 +184,11 @@ export class Second {
   }
 
     update(p: number, ink: THREE.Color, mouse: Vec, time: number, full = 0) {
-    // hidden only in the skills tunnel (now also shows on the works page),
-    // and always shown while the full works page is open (full = 0 → 1)
-    const opacity = 0.5 * (1 - win(p, 5.8, 6.4, 0.4) * (1 - full))
+    // only on the start screen and the resume page; hidden on selected work, skills,
+    // contact and while the full works page is open (full = 0 → 1)
+    const start = 1 - smooth(0.3, 0.75, p) // fades out as you scroll off the start screen
+    const resume = win(p, 4.0, 5.0) // fades in and out around the resume page (4.5)
+    const opacity = 0.5 * Math.max(start, resume) * (1 - full)
     this.P.mat.uniforms.uOpacity.value = opacity
     this.P.mat.uniforms.uTint.value.copy(ink)
     this.P.pts.visible = opacity > 0.01
