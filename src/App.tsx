@@ -384,7 +384,7 @@ function useTimeline(){
         el.style.transform = fullAmt < 0.999 ? `translateY(${(1 - fullAmt) * 40}px)` : 'none'
         el.dataset.live = String(fullAmt > 0.5)
       })
-      each('[data-cursor]', (el) => { el.style.transform = `translate(${mouse.x}px, ${mouse.y}px)`; el.style.opacity = String(1 - fullAmt) }) // no crosshair on full works
+      each('[data-cursor]', (el) => { el.style.transform = `translate(${mouse.x}px, ${mouse.y}px)` })
 
       //moves the crosshair to the mouse icon after its been invisable
       frameId = requestAnimationFrame(frame)
@@ -993,8 +993,9 @@ function FullWorks() {
   const [cat, setCat] = useState<Category | 'all'>('all')
   const [sort, setSort] = useState<Sort>('new')
 
+  // pt-[54px]: the header text is 18px from the top and 18px tall, so the window starts 18px below it — the same gap
   return (
-    <section data-full aria-label="Full works" className="no-scrollbar invisible pointer-events-none fixed inset-0 z-[12] overflow-y-auto overscroll-contain touch-pan-y pt-[60px] opacity-0 will-change-[transform,opacity,filter] data-[live=true]:pointer-events-auto">
+    <section data-full aria-label="Full works" className="no-scrollbar invisible pointer-events-none fixed inset-0 z-[12] overflow-y-auto overscroll-contain touch-pan-y pt-[54px] opacity-0 will-change-[transform,opacity,filter] data-[live=true]:pointer-events-auto">
       <div className="window">
         <div className="titlebar"><span>✦ full works — archive.html</span><span className="wb" aria-hidden><i>_</i><i>□</i><i>×</i></span></div>
         <div className="toolbar">

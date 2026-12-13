@@ -85,9 +85,7 @@ body {
         cursor: none;
     }
 }
-/* the normal pointer comes back on the full works page */
-[data-full] { cursor: default; }
-[data-full] a, [data-full] button { cursor: pointer; }
+
 
 
 /* ================= full works page (#full) ================= */
@@ -265,7 +263,7 @@ body {
 
 /* ---------- banner + works ---------- */
 
-.banner { height: clamp(150px, 17vw, 200px); background: rgba(255, 255, 255, .45); }
+.banner { height: clamp(116px, 12vw, 150px); background: rgba(255, 255, 255, .45); }
 
 .works {
     display: flex;
