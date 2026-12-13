@@ -159,7 +159,7 @@ export class Second {
   base: Float32Array // each speck's normal size
   life: Float32Array // 0 → 1 while a speck fades in after appearing
 
-  constructor(stage: Stage, n = 600) {
+  constructor(stage: Stage, n = 500) { // the most specks any page shows
     this.stage = stage
     this.n = n
     this.P = makePoints(n, { size: 2.4 })
@@ -183,15 +183,16 @@ export class Second {
     this.v[i * 2 + 1] = 0
   }
 
-    update(p: number, ink: THREE.Color, mouse: Vec, time: number, full = 0) {
-    // only on the start screen and the resume page; hidden on selected work, skills,
-    // contact and while the full works page is open (full = 0 → 1)
-    const start = 1 - smooth(0.3, 0.75, p) // fades out as you scroll off the start screen
-    const resume = win(p, 4.0, 5.0) // fades in and out around the resume page (4.5)
-    const opacity = 0.5 * Math.max(start, resume) * (1 - full)
-    this.P.mat.uniforms.uOpacity.value = opacity
+  update(p: number, ink: THREE.Color, mouse: Vec, time: number, full = 0) {
+    // how many specks show on each page — they fade in and out one by one between pages.
+    // None on selected work, skills or full works (those get the falling sparkles instead)
+    const start = 1 - smooth(0.3, 0.75, p) // the start screen
+    const resume = win(p, 4.0, 5.0) // the resume page (4.5)
+    const contact = smooth(6.9, 7.3, p) // the contact page (7.5)
+    const count = (500 * start + 250 * resume + 500 * contact) * (1 - full)
+    this.P.mat.uniforms.uOpacity.value = 0.5
     this.P.mat.uniforms.uTint.value.copy(ink)
-    this.P.pts.visible = opacity > 0.01
+    this.P.pts.visible = count > 1
     // no early return: they keep drifting even while hidden, so they never freeze or jump
 
     const { pos, sz } = this.P
@@ -216,16 +217,93 @@ export class Second {
       pos[j] += this.v[k] // move by its speed
       pos[j + 1] += this.v[k + 1]
 
-      // drifted off screen → disappear and fade back in somewhere random
-            // drifted off screen → come back in on the opposite edge (no popping in and out)
+      // drifted off screen → come back in on the opposite edge (no popping in and out)
       if (Math.abs(pos[j]) > hw * s) pos[j] = -Math.sign(pos[j]) * hw * s
       if (Math.abs(pos[j + 1]) > hh * s) pos[j + 1] = -Math.sign(pos[j + 1]) * hh * s
       
       this.life[i] = Math.min(1, this.life[i] + 0.01) // fade in over about 1.5 seconds
-      sz[i] = this.base[i] * smooth(0, 1, this.life[i]) // size grows from 0, so it softly appears
+      const on = clamp((count - i) / 25, 0, 1) // speck i only shows while the page wants more than i specks
+      sz[i] = this.base[i] * smooth(0, 1, this.life[i]) * on // size grows from 0, so it softly appears
     }
     this.P.geo.attributes.position.needsUpdate = true
     this.P.geo.attributes.aSize.needsUpdate = true // sizes changed too
+  }
+}
+
+
+//falling ✦ diamonds (selected work and full works)
+
+// one small ✦ diamond (four points with curved sides, like the one next to the dates),
+// drawn once on a small canvas and used as the picture for every point
+function sparkleTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 64
+  const x = c.getContext('2d')!
+  const tips: [number, number][] = [[32, 3], [61, 32], [32, 61], [3, 32]]
+  x.fillStyle = '#fff'
+  x.beginPath(); x.moveTo(...tips[0])
+  for (let i = 1; i <= 4; i++) {
+    const [ax, ay] = tips[i - 1], [bx, by] = tips[i % 4]
+    // curve in towards the middle between each pair of points
+    x.quadraticCurveTo(32 + (ax + bx - 64) * 0.12, 32 + (ay + by - 64) * 0.12, bx, by)
+  }
+  x.closePath(); x.fill()
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  return t
+}
+
+// the colours they come in (from the full works palette)
+const SPARKLE_COLORS = ['#D877BC', '#E99BD0', '#B8A6EE', '#9B7BC8', '#8FB0F7']
+
+export class Sparkles {
+  stage: Stage
+  layers: { pts: THREE.Points; mat: THREE.PointsMaterial; pos: Float32Array; speed: Float32Array; phase: Float32Array; size: number }[] = []
+
+  // 100 diamonds in three sizes: lots of small ones, a few bigger ones
+  constructor(stage: Stage, counts: [number, number][] = [[60, 0.022], [30, 0.03], [10, 0.042]]) {
+    this.stage = stage
+    const map = sparkleTexture()
+    const { W, H } = stage.view
+    for (const [n, size] of counts) {
+      const pos = new Float32Array(n * 3), speed = new Float32Array(n), phase = new Float32Array(n)
+      const col = new Float32Array(n * 3), tint = new THREE.Color()
+      for (let i = 0; i < n; i++) {
+        tint.set(SPARKLE_COLORS[i % SPARKLE_COLORS.length]).toArray(col, i * 3) // each one a colour from the list
+        pos[i * 3] = (Math.random() - 0.5) * W * 1.1
+        pos[i * 3 + 1] = (Math.random() - 0.5) * H * 1.2 // start spread over the whole screen
+        speed[i] = 0.6 + Math.random() * 0.8 // some fall faster than others
+        phase[i] = Math.random() * 6.28 // where each one is in its side-to-side sway
+      }
+      const geo = new THREE.BufferGeometry()
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
+      const mat = new THREE.PointsMaterial({ map, size: size * H, transparent: true, depthWrite: false, opacity: 0, vertexColors: true })
+      const pts = new THREE.Points(geo, mat)
+      pts.renderOrder = -1 // drawn first, so the project cards cover them
+      pts.frustumCulled = false
+      stage.scene.add(pts)
+      this.layers.push({ pts, mat, pos, speed, phase, size })
+    }
+  }
+
+  update(p: number, time: number, full = 0) {
+    const vis = Math.max(win(p, 0.85, 3.15, 0.6), full) // the selected work pages, or the full works page
+    const { W, H } = this.stage.view
+    for (const L of this.layers) {
+      L.mat.opacity = 0.9 * vis
+      L.mat.size = L.size * H // keep their size right when the window is resized
+      L.pts.visible = vis > 0.01
+      const n = L.speed.length
+      for (let i = 0; i < n; i++) {
+        L.pos[i * 3 + 1] -= H * 0.0009 * L.speed[i] // fall
+        L.pos[i * 3] += Math.sin(time * 0.8 + L.phase[i]) * W * 0.0002 // sway a little side to side
+        if (L.pos[i * 3 + 1] < -H * 0.6) { // fell off the bottom → start again just above the top
+          L.pos[i * 3 + 1] = H * 0.6
+          L.pos[i * 3] = (Math.random() - 0.5) * W * 1.1
+        }
+      }
+      L.pts.geometry.attributes.position.needsUpdate = true
+    }
   }
 }
 

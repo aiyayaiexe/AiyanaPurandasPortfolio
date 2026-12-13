@@ -1,6 +1,6 @@
 import * as THREE from 'three' //getting three.js and calling it 3
 
-import { First, Second, Third, Fourth, Fifth} from './particles'
+import { First, Second, Sparkles, Third, Fourth, Fifth} from './particles'
 import { Cards } from './projects'
 import type {CardProject} from './projects'
 THREE.ColorManagement.enabled = false
@@ -267,6 +267,7 @@ export function createEngine(canvas: HTMLCanvasElement, projects: CardProject[])
   const first = new First(stage) // "new" makes an object from a class (see particles.ts)
   const second = new Second(stage)
   second.P.pts.renderOrder = -1 // the specks are drawn first, so the project cards always cover them
+  const sparkles = new Sparkles(stage) // falling sparkles on selected work and full works
   const cards = new Cards(stage, projects) // the cards from project list
   const third = new Third(stage)
   const fourth = new Fourth(stage) // the fourth reuses the card images for its walls
@@ -290,11 +291,12 @@ export function createEngine(canvas: HTMLCanvasElement, projects: CardProject[])
       const mouse = stage.toWorld(f.mouseX, f.mouseY) // mouse in 3D units
       first.update(f.p, ink, mouse, f.dt) // move every effect for this frame
       second.update(f.p, ink, mouse, f.time, f.full ?? 0)
+      sparkles.update(f.p, f.time, f.full ?? 0)
       cards.update(f.p, f.vel, f.time)
       third.update(f.p, ink, f.time, mouse)
       fourth.update(f.p, ink, f.time)
       fifth.update(f.p, mouse, f.dt)
-      // full works page open: fade every effect except the floating specks (second)
+      // full works page open: fade every effect except the specks and sparkles
       const k = 1 - (f.full ?? 0)
       if (k < 1) stage.scene.traverse((o) => {
         const mat = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined
