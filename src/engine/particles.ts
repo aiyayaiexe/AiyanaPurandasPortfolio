@@ -257,9 +257,10 @@ const SPARKLE_COLORS = ['#D877BC', '#E99BD0', '#8E6FD8', '#7A5BC0', '#8FB0F7']
 export class Sparkles {
   stage: Stage
   layers: { pts: THREE.Points; mat: THREE.PointsMaterial; pos: Float32Array; speed: Float32Array; phase: Float32Array; size: number }[] = []
+  lastScroll = 0 // the full works page's scroll position last frame, in pixels
 
-  // 50 diamonds in three sizes: lots of small ones, a few bigger ones
-  constructor(stage: Stage, counts: [number, number][] = [[30, 0.022], [15, 0.03], [5, 0.042]]) {
+  // 25 diamonds in three sizes: mostly small ones, a few bigger ones
+  constructor(stage: Stage, counts: [number, number][] = [[14, 0.022], [8, 0.03], [3, 0.042]]) {
     this.stage = stage
     const map = sparkleTexture()
     const { W, H } = stage.view
@@ -285,21 +286,27 @@ export class Sparkles {
     }
   }
 
-  update(p: number, time: number, full = 0) {
+  // scroll = how far down the full works page is scrolled (pixels)
+  update(p: number, time: number, full = 0, scroll = 0) {
     const vis = Math.max(win(p, 0.85, 3.15, 0.6), full) // the selected work pages, or the full works page
     const { W, H } = this.stage.view
+    // scrolling the full works page carries the diamonds up/down with the page, so they don't slide against it
+    const scrolled = ((scroll - this.lastScroll) / innerHeight) * H
+    this.lastScroll = scroll
+
     for (const L of this.layers) {
       L.mat.opacity = 0.9 * vis
       L.mat.size = L.size * H // keep their size right when the window is resized
       L.pts.visible = vis > 0.01
       const n = L.speed.length
       for (let i = 0; i < n; i++) {
-        L.pos[i * 3 + 1] -= H * 0.0004 * L.speed[i] // fall (smaller number = slower)
-        L.pos[i * 3] += Math.sin(time * 0.8 + L.phase[i]) * W * 0.0002 // sway a little side to side
-        if (L.pos[i * 3 + 1] < -H * 0.6) { // fell off the bottom → start again just above the top
-          L.pos[i * 3 + 1] = H * 0.6
-          L.pos[i * 3] = (Math.random() - 0.5) * W * 1.1
-        }
+        const j = i * 3
+        L.pos[j + 1] += -H * 0.0004 * L.speed[i] + scrolled // fall (smaller number = slower)
+        L.pos[j] += Math.sin(time * 0.8 + L.phase[i]) * W * 0.0002 // sway a little side to side
+
+        // off the bottom → back in at the top, and the other way round when scrolling up
+        if (L.pos[j + 1] < -H * 0.6) { L.pos[j + 1] += H * 1.2; L.pos[j] = (Math.random() - 0.5) * W * 1.1 }
+        else if (L.pos[j + 1] > H * 0.6) { L.pos[j + 1] -= H * 1.2; L.pos[j] = (Math.random() - 0.5) * W * 1.1 }
       }
       L.pts.geometry.attributes.position.needsUpdate = true
     }

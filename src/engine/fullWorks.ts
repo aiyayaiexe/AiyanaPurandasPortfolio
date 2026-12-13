@@ -19,7 +19,6 @@ export type WorkProject = {
   image?: string // put photos in public/projects/ — leave out to show the photo placeholder
   play?: string // itch.io / live link
   source?: string // github link
-  status?: string // a short note shown in pink after the category, e.g. 'graybox'
 
   // the project's own page ("open ↗"). Each part only shows once you fill it in
   about?: string // why you made it, what it's for
@@ -51,19 +50,19 @@ export const WORKS: WorkProject[] = [
     id: 'perseverance', title: 'Perseverance', cats: ['games'], date: '2026-12-04',
     tagline: 'A small game about not giving up',
     blurb: 'A Unity game built for WebGL so it plays right in the browser. Short levels that get harder, with a focus on feel and controls.',
-    tech: ['Unity', 'C#', 'WebGL'], image: 'projects/pers.jpg', play: 'https://aiyayaiexe.itch.io/', status: 'playable in the browser',
+    tech: ['Unity', 'C#', 'WebGL'], image: 'projects/pers.jpg', play: 'https://aiyayaiexe.itch.io/',
   },
   {
     id: 'celestial', title: 'Celestial Planes', cats: ['games'], date: '2026-11-18',
     tagline: 'A shooter set across drifting sky planes',
     blurb: 'Unity space shooter, currently in graybox. The core loop, enemy waves and camera are in; the art pass is next.',
-    tech: ['Unity', 'C#'], play: 'https://aiyayaiexe.itch.io/', status: 'graybox',
+    tech: ['Unity', 'C#'], play: 'https://aiyayaiexe.itch.io/',
   },
   {
     id: 'gamejam', title: 'Shadow Chaser', cats: ['games'], date: '2026-12-01',
     tagline: 'Game jam entry with a pool level',
     blurb: 'Made in a weekend game jam: a chase through a pool level where your shadow is the threat. Exported to WebGL and posted on itch.io.',
-    tech: ['Unity', 'C#', 'WebGL'], play: 'https://aiyayaiexe.itch.io/', source: 'https://github.com/aiyayaiexe/gameJam', status: 'game jam · playable',
+    tech: ['Unity', 'C#', 'WebGL'], play: 'https://aiyayaiexe.itch.io/', source: 'https://github.com/aiyayaiexe/gameJam',
   },
   {
     id: 'memetracker', title: 'memeTracker', cats: ['web'], date: '2026-12-08',
@@ -133,49 +132,105 @@ function stars(c: CanvasRenderingContext2D, x0: number, x1: number, h: number) {
   }
 }
 
-export function paintBanner(canvas: HTMLCanvasElement, title: string) {
-  const w = canvas.clientWidth, h = canvas.clientHeight, pr = devicePixelRatio
-  if (!w || !h) return
-  canvas.width = w * pr; canvas.height = h * pr
+// the banner's dots. The title's dots get pushed away by the mouse and spring back,
+// like your name on the start screen. Call layout() again when the size or fonts change.
+export function bannerDots(canvas: HTMLCanvasElement, title: string) {
+  // every dot: where it belongs (hx, hy), how far it's been pushed (ox, oy), its speed (vx, vy),
+  // size (r), colour (0 = INK, 1 = SOFT) and whether the mouse can push it (title dots only)
+  let hx = new Float32Array(0), hy = hx, ox = hx, oy = hx, vx = hx, vy = hx, r = hx
+  let soft = new Uint8Array(0), push = soft
+  let n = 0, w = 0, h = 0, moving = false
+  const mouse = { x: -9999, y: -9999 } // in the canvas's own pixels; far away until the mouse moves
   const c = canvas.getContext('2d')!
-  c.scale(pr, pr)
-  c.clearRect(0, 0, w, h)
 
-  // 1. the sparkles, drawn soft on a hidden canvas to the right of the title, then turned into dots
-  const m = document.createElement('canvas'); m.width = w; m.height = h
-  const mc = m.getContext('2d', { willReadFrequently: true })!
-  mc.fillStyle = '#fff'; mc.fillRect(0, 0, w, h)
-  mc.filter = 'blur(0.7px)' // soft edges → smaller dots at the edges, bigger in the middle
-  mc.strokeStyle = '#000'; mc.fillStyle = '#000'; mc.lineCap = 'round'
-  // it starts just after the title and runs to the right edge
-  const fs = Math.min(h * 0.5, w * 0.1) // title size
-  const tx = 2 // title's left edge, lined up with the rest of the page
-  mc.font = `italic 800 ${fs}px "Playfair Display", serif`
-  const startX = tx + mc.measureText(title).width + w * 0.04
-  stars(mc, startX, w - 8, h)
-  const d = mc.getImageData(0, 0, w, h).data
-  const s = 3 // gap between dots
-  for (let y = s / 2; y < h; y += s) {
-    for (let x = s / 2; x < w; x += s) {
+  function layout() {
+    w = canvas.clientWidth; h = canvas.clientHeight
+    if (!w || !h) return
+    const pr = devicePixelRatio
+    canvas.width = w * pr; canvas.height = h * pr
+    c.setTransform(pr, 0, 0, pr, 0, 0)
+    const dots: number[][] = [] // [x, y, size, soft?, pushable?]
+
+    // 1. the sparkles, drawn soft on a hidden canvas to the right of the title, then turned into dots
+    const m = document.createElement('canvas'); m.width = w; m.height = h
+    const mc = m.getContext('2d', { willReadFrequently: true })!
+    mc.fillStyle = '#fff'; mc.fillRect(0, 0, w, h)
+    mc.filter = 'blur(0.7px)' // soft edges → smaller dots at the edges, bigger in the middle
+    mc.fillStyle = '#000'
+    const fs = Math.min(h * 0.5, w * 0.1) // title size
+    const tx = 2 // title's left edge, lined up with the rest of the page
+    mc.font = `italic 800 ${fs}px "Playfair Display", serif`
+    stars(mc, tx + mc.measureText(title).width + w * 0.04, w - 8, h) // from just after the title to the right edge
+    const d = mc.getImageData(0, 0, w, h).data
+    const s = 3 // gap between dots
+    for (let y = s / 2; y < h; y += s) for (let x = s / 2; x < w; x += s) {
       const v = 1 - d[((y | 0) * w + (x | 0)) * 4] / 255 // how inked this spot is, 0–1
-      if (v < 0.18) continue
-      c.fillStyle = v > 0.5 ? INK : SOFT
-      c.beginPath(); c.arc(x, y, s * 0.12 + v * s * 0.3, 0, 7); c.fill() // more ink = bigger dot
+      if (v >= 0.18) dots.push([x, y, s * 0.12 + v * s * 0.3, v > 0.5 ? 0 : 1, 0]) // more ink = bigger dot
+    }
+
+    // 2. the title in Playfair italic, traced into dots like the name on the start screen
+    const t = document.createElement('canvas'); t.width = w; t.height = h
+    const tc = t.getContext('2d', { willReadFrequently: true })!
+    tc.font = `italic 800 ${fs}px "Playfair Display", serif`
+    const tm = tc.measureText(title) // centre the letters themselves (not the font's empty space) up and down
+    tc.fillText(title, tx, (h + tm.actualBoundingBoxAscent - tm.actualBoundingBoxDescent) / 2)
+    const td = tc.getImageData(0, 0, w, h).data
+    const st = Math.max(3, Math.round(fs / 22))
+    for (let y = 0; y < h; y += st) for (let x = 0; x < w; x += st)
+      if (td[(y * w + x) * 4 + 3] > 110) dots.push([x, y, st * 0.38, 0, 1])
+
+    n = dots.length
+    hx = new Float32Array(n); hy = new Float32Array(n); r = new Float32Array(n)
+    ox = new Float32Array(n); oy = new Float32Array(n); vx = new Float32Array(n); vy = new Float32Array(n)
+    soft = new Uint8Array(n); push = new Uint8Array(n)
+    dots.forEach(([x, y, size, sf, pu], i) => { hx[i] = x; hy[i] = y; r[i] = size; soft[i] = sf; push[i] = pu })
+    draw()
+  }
+
+  function draw() {
+    c.clearRect(0, 0, w, h)
+    for (const [colour, which] of [[INK, 0], [SOFT, 1]] as const) {
+      c.fillStyle = colour
+      c.beginPath()
+      for (let i = 0; i < n; i++) {
+        if (soft[i] !== which) continue
+        const x = hx[i] + ox[i], y = hy[i] + oy[i]
+        c.moveTo(x + r[i], y); c.arc(x, y, r[i], 0, 7)
+      }
+      c.fill()
     }
   }
 
-  // 2. the title in Playfair italic, traced into dots like the name on the start screen
-  const t = document.createElement('canvas'); t.width = w; t.height = h
-  const tc = t.getContext('2d', { willReadFrequently: true })!
-  tc.font = `italic 800 ${fs}px "Playfair Display", serif`
-  const m2 = tc.measureText(title) // centre the letters themselves (not the font's empty space) up and down
-  tc.fillText(title, tx, (h + m2.actualBoundingBoxAscent - m2.actualBoundingBoxDescent) / 2)
-  const td = tc.getImageData(0, 0, w, h).data
-  const st = Math.max(3, Math.round(fs / 22))
-  c.fillStyle = INK
-  for (let y = 0; y < h; y += st) {
-    for (let x = 0; x < w; x += st) {
-      if (td[(y * w + x) * 4 + 3] > 110) { c.beginPath(); c.arc(x, y, st * 0.38, 0, 7); c.fill() }
+  // each frame: push title dots near the mouse, spring every pushed dot back home
+  const reach = 70 // how close the mouse has to be, in pixels
+  let raf = 0
+  function frame() {
+    raf = requestAnimationFrame(frame)
+    const near = mouse.x > -reach && mouse.x < w + reach && mouse.y > -reach && mouse.y < h + reach
+    if (!near && !moving) return // nothing to do: skip drawing
+    moving = false
+    for (let i = 0; i < n; i++) {
+      if (push[i] && near) {
+        const dx = hx[i] + ox[i] - mouse.x, dy = hy[i] + oy[i] - mouse.y, dd = Math.hypot(dx, dy) + 1e-4
+        if (dd < reach) { const f = (1 - dd / reach) * 2.2; vx[i] += (dx / dd) * f; vy[i] += (dy / dd) * f }
+      }
+      vx[i] = (vx[i] - ox[i] * 0.06) * 0.82 // pulled back home, and slowed down
+      vy[i] = (vy[i] - oy[i] * 0.06) * 0.82
+      ox[i] += vx[i]; oy[i] += vy[i]
+      if (Math.abs(ox[i]) + Math.abs(oy[i]) > 0.05) moving = true
     }
+    draw()
+  }
+  const onMove = (e: PointerEvent) => {
+    const b = canvas.getBoundingClientRect()
+    mouse.x = e.clientX - b.left; mouse.y = e.clientY - b.top
+  }
+  addEventListener('pointermove', onMove)
+  layout()
+  raf = requestAnimationFrame(frame)
+
+  return {
+    layout,
+    dispose() { cancelAnimationFrame(raf); removeEventListener('pointermove', onMove) },
   }
 }

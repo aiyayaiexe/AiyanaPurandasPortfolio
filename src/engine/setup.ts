@@ -256,6 +256,7 @@ export type Frame = {
   dt: number // milliseconds since the last frame
   colors: { bg: string; c1: string; c2: string; c3: string; text: string }
   full?: number // 0 = the timeline, 1 = the full works page is open on top
+  fullScroll?: number // how far down the full works page is scrolled, in pixels
   mouseX: number // pixels
   mouseY: number
 }
@@ -294,7 +295,7 @@ export function createEngine(canvas: HTMLCanvasElement, projects: CardProject[])
       const mouse = stage.toWorld(f.mouseX, f.mouseY) // mouse in 3D units
       first.update(f.p, ink, mouse, f.dt) // move every effect for this frame
       second.update(f.p, ink, mouse, f.time, f.full ?? 0)
-      sparkles.update(f.p, f.time, f.full ?? 0)
+      sparkles.update(f.p, f.time, f.full ?? 0, f.fullScroll ?? 0)
       cards.update(f.p, f.vel, f.time)
       third.update(f.p, ink, f.time, mouse)
       fourth.update(f.p, ink, f.time)

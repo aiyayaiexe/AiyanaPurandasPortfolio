@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { createEngine, clamp, win } from "./engine/setup"
-import { paintBanner, CATEGORIES, WORKS, FULL_COLORS } from "./engine/fullWorks"
+import { bannerDots, CATEGORIES, WORKS, FULL_COLORS } from "./engine/fullWorks"
 import type { Category, WorkProject } from "./engine/fullWorks"
 
 const pages = [0,1,2,3,4.5,6,7.5]
@@ -294,6 +294,7 @@ function useTimeline(){
     const onMouse = (e: PointerEvent) => { mouse.x = e.clientX; mouse.y = e.clientY }
 
     const engine = createEngine(document.getElementById('stage') as HTMLCanvasElement, PROJECTS)
+    const fullPage = document.querySelector<HTMLElement>('[data-full]') // the full works layer (its scroll moves the diamonds)
 
     // links like #resume (from the full works page) open that section
     const START: Record<string, number> = { '#work': 1, '#resume': 4.5, '#skills': 6, '#contact': 7.5 }
@@ -341,7 +342,7 @@ function useTimeline(){
       //takes the list and puts it onto the page itself
       Object.entries(vars).forEach(([name, value]) => document.documentElement.style.setProperty(name, value))
       //from engine
-      engine.update({ p, vel, time: now / 1000, dt, colors: pal, full: fullAmt, mouseX: mouse.x, mouseY: mouse.y })      // sections
+      engine.update({ p, vel, time: now / 1000, dt, colors: pal, full: fullAmt, fullScroll: fullPage?.scrollTop ?? 0, mouseX: mouse.x, mouseY: mouse.y })      // sections
 
       //for everywhere
       each('[data-scene]', (el) => {
@@ -733,16 +734,15 @@ function useOpenProject() {
 const fwMono = 'font-mono tracking-[.04em]'
 const pillBtn = 'min-h-11 rounded-full border border-[rgba(58,42,66,.3)] px-5 font-mono text-[14px] uppercase tracking-[.08em] transition-colors'
 
-// the dotted "full works" title with sparkles
+// the dotted "full works" title with sparkles (the title's dots move away from the mouse)
 function Banner({ title }: { title: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    const draw = () => ref.current && paintBanner(ref.current, title)
-    draw()
-    document.fonts.ready.then(draw) // redraw once Playfair has loaded
-    const ro = new ResizeObserver(draw)
+    const dots = bannerDots(ref.current!, title) // the title's dots move away from the mouse
+    document.fonts.ready.then(dots.layout) // redo once Playfair has loaded
+    const ro = new ResizeObserver(dots.layout)
     ro.observe(ref.current!)
-    return () => ro.disconnect()
+    return () => { ro.disconnect(); dots.dispose() }
   }, [title])
   return (
     <div className="h-[clamp(120px,14vw,190px)]">
@@ -764,14 +764,13 @@ function Photo({ project, className = '' }: { project: WorkProject; className?: 
   )
 }
 
-// ✦ date —— category ● status
+// ✦ date —— category
 function Meta({ project, size = 'text-[15px]' }: { project: WorkProject; size?: string }) {
   return (
     <p className={`${fwMono} ${size} flex flex-wrap items-center gap-3`}>
       <span className="text-[var(--fw-pink)]">✦ {showDate(project.date)}</span>
       <span aria-hidden className="h-px w-7 bg-[rgba(58,42,66,.35)]" />
       <span className="text-[var(--fw-soft)]">{project.cats.join(' / ')}</span>
-      {project.status && <span className="text-[var(--fw-pink)]">● {project.status}</span>}
     </p>
   )
 }
