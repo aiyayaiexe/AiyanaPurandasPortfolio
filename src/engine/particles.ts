@@ -250,7 +250,7 @@ const diamondFragment = `
   varying vec3 vColor;
   void main() {
     vec2 p = abs(gl_PointCoord * 2.0 - 1.0);           // -1…1 across the point, folded into one corner
-    float d = sqrt(p.x) + sqrt(p.y);                     // 1 on the curved edge of the ✦, less inside
+    float d = pow(p.x, 0.6) + pow(p.y, 0.6);             // 1 on the curved edge of the ✦, less inside (0.6 = how plump: smaller = thinner)
     if (d > 1.0) discard;                                // outside the shape: draw nothing
     gl_FragColor = vec4(vColor, uOpacity);               // inside: one flat colour, no outline
   }
@@ -264,8 +264,8 @@ export class Sparkles {
   layers: { pts: THREE.Points; mat: THREE.ShaderMaterial; pos: Float32Array; speed: Float32Array; phase: Float32Array; size: number }[] = []
   lastScroll = 0 // the full works page's scroll position last frame, in pixels
 
-  // 25 diamonds in three sizes (size compared to the window's height)
-  constructor(stage: Stage, counts: [number, number][] = [[14, 0.022], [8, 0.03], [3, 0.042]]) {
+  // 50 diamonds in three sizes (size compared to the window's height)
+  constructor(stage: Stage, counts: [number, number][] = [[28, 0.022], [16, 0.03], [6, 0.042]]) {
     this.stage = stage
     const { W, H } = stage.view
     for (const [n, size] of counts) {
