@@ -264,8 +264,8 @@ export class Sparkles {
   layers: { pts: THREE.Points; mat: THREE.ShaderMaterial; pos: Float32Array; speed: Float32Array; phase: Float32Array; size: number }[] = []
   lastScroll = 0 // the full works page's scroll position last frame, in pixels
 
-  // 50 diamonds in three sizes (size compared to the window's height)
-  constructor(stage: Stage, counts: [number, number][] = [[28, 0.022], [16, 0.03], [6, 0.042]]) {
+  // 44 diamonds in three sizes (size compared to the window's height)
+  constructor(stage: Stage, counts: [number, number][] = [[25, 0.022], [14, 0.03], [5, 0.042]]) {
     this.stage = stage
     const { W, H } = stage.view
     for (const [n, size] of counts) {
