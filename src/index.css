@@ -52,8 +52,9 @@ body {
 
 :focus-visible {
     /*tab highlights*/
-    outline: 1px dashed var(--ink);
+    outline: 1px solid currentColor; /* a thin solid line, like the lines on the full works page */
     outline-offset: 4px;
+    border-radius: 2px;
 }
 
 /*reasuable classes*/
@@ -86,9 +87,7 @@ body {
     }
 }
 
-
-
-/* ================= full works page ================= */
+/*fullworks*/
 /* the rest of its look is Tailwind classes in App.tsx */
 [data-full] {
     --fw-pink: #B0498F; /* dates, ✦, status and "open ↗" — dark enough to read */

@@ -131,7 +131,7 @@ export class First {
         const swirl = f * 0.35 // a bit of sideways push so it spins, not just pops
         px = (dx / d) * f - (dy / d) * swirl // away + sideways
         py = (dy / d) * f + (dx / d) * swirl
-        pz = f * 1.4 // also toward you, so it bulges in 3D
+        // (no push towards you: with the camera's perspective that made the name lean to one side)
       }
 
       // move the push part of the way toward the new push
@@ -232,38 +232,41 @@ export class Second {
 
 //falling ✦ diamonds (selected work and full works)
 
-// one small ✦ diamond (four points with curved sides, like the one next to the dates),
-// drawn once on a small canvas and used as the picture for every point
-function sparkleTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 64
-  const x = c.getContext('2d')!
-  const tips: [number, number][] = [[32, 3], [61, 32], [32, 61], [3, 32]]
-  x.fillStyle = '#fff'
-  x.beginPath(); x.moveTo(...tips[0])
-  for (let i = 1; i <= 4; i++) {
-    const [ax, ay] = tips[i - 1], [bx, by] = tips[i % 4]
-    // curve in towards the middle between each pair of points
-    x.quadraticCurveTo(32 + (ax + bx - 64) * 0.12, 32 + (ay + by - 64) * 0.12, bx, by)
+// the diamonds are drawn by their own little shader: each point is cut into a ✦ shape
+// (four points with curved sides, like the one next to the dates) in one flat colour
+const diamondVertex = `
+  attribute vec3 color;
+  uniform float uSize, uPR;
+  varying vec3 vColor;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vColor = color;
+    gl_PointSize = uSize * uPR;
+    gl_Position = projectionMatrix * mv;
   }
-  x.closePath(); x.fill()
-  const t = new THREE.CanvasTexture(c)
-  t.colorSpace = THREE.SRGBColorSpace
-  t.premultiplyAlpha = true // with the material's premultipliedAlpha: no dark outline round each diamond
-  return t
-}
+`
+const diamondFragment = `
+  uniform float uOpacity;
+  varying vec3 vColor;
+  void main() {
+    vec2 p = abs(gl_PointCoord * 2.0 - 1.0);           // -1…1 across the point, folded into one corner
+    float d = sqrt(p.x) + sqrt(p.y);                     // 1 on the curved edge of the ✦, less inside
+    if (d > 1.0) discard;                                // outside the shape: draw nothing
+    gl_FragColor = vec4(vColor, uOpacity);               // inside: one flat colour, no outline
+  }
+`
 
 // the colours they come in (from the full works palette)
 const SPARKLE_COLORS = ['#D877BC', '#E99BD0', '#8E6FD8', '#7A5BC0', '#8FB0F7']
 
 export class Sparkles {
   stage: Stage
-  layers: { pts: THREE.Points; mat: THREE.PointsMaterial; pos: Float32Array; speed: Float32Array; phase: Float32Array; size: number }[] = []
+  layers: { pts: THREE.Points; mat: THREE.ShaderMaterial; pos: Float32Array; speed: Float32Array; phase: Float32Array; size: number }[] = []
   lastScroll = 0 // the full works page's scroll position last frame, in pixels
 
-  // 25 diamonds in three sizes: mostly small ones, a few bigger ones
-  constructor(stage: Stage, counts: [number, number][] = [[14, 0.022], [8, 0.03], [3, 0.042]]) {
+  // 25 diamonds in three sizes (size = height in pixels compared to the window's height)
+  constructor(stage: Stage, counts: [number, number][] = [[14, 0.016], [8, 0.022], [3, 0.03]]) {
     this.stage = stage
-    const map = sparkleTexture()
     const { W, H } = stage.view
     for (const [n, size] of counts) {
       const pos = new Float32Array(n * 3), speed = new Float32Array(n), phase = new Float32Array(n)
@@ -278,8 +281,10 @@ export class Sparkles {
       const geo = new THREE.BufferGeometry()
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
-      const mat = new THREE.PointsMaterial({ map, size: size * H, transparent: true, depthWrite: false, opacity: 0, vertexColors: true, premultipliedAlpha: true })
-      // premultipliedAlpha (with the texture's below): the soft edge fades out in the diamond's own colour, not a dark rim
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: diamondVertex, fragmentShader: diamondFragment, transparent: true, depthWrite: false,
+        uniforms: { uSize: { value: 10 }, uPR: { value: Math.min(devicePixelRatio, 2) }, uOpacity: { value: 0 } },
+      })
       const pts = new THREE.Points(geo, mat)
       pts.renderOrder = -1 // drawn first, so the project cards cover them
       pts.frustumCulled = false
@@ -297,8 +302,8 @@ export class Sparkles {
     this.lastScroll = scroll
 
     for (const L of this.layers) {
-      L.mat.opacity = 0.9 * vis
-      L.mat.size = L.size * H // keep their size right when the window is resized
+      L.mat.uniforms.uOpacity.value = 0.9 * vis
+      L.mat.uniforms.uSize.value = L.size * innerHeight * 1.6 // keep their size right when the window is resized
       L.pts.visible = vis > 0.01
       const n = L.speed.length
       for (let i = 0; i < n; i++) {

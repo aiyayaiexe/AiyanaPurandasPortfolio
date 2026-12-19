@@ -39,17 +39,17 @@ const PROJECTS: project[] = [
   {
     title: 'Atom Simulation', tags: 'JavaScript · HTML/CSS', year: '2026',
     blurb: 'xyz',
-    link: '#', image: '/projects/atom.jpg',
+    link: '#', image: `${import.meta.env.BASE_URL}projects/atom.jpg`, // the file goes in public/projects/
   },
   {
     title: 'Mock Nintendo Campaign', tags: 'Illustrator · Blender · Photoshop', year: '2026',
     blurb: 'xyz',
-    link: '#', image: '/projects/nint.jpg',
+    link: '#', image: `${import.meta.env.BASE_URL}projects/nint.jpg`, // the file goes in public/projects/
   },
   {
     title: 'Perseverance', tags: 'unity · WebGL · c#', year: '2026',
     blurb: 'xyz',
-    link: '#', image: '/projects/pers.jpg',
+    link: '#', image: `${import.meta.env.BASE_URL}projects/pers.jpg`, // the file goes in public/projects/
   },
   //to add more add another page
 ]
@@ -509,11 +509,11 @@ function Works() {
         {PROJECTS.map((pr, i) => (
           <li key={i} data-work-item className="group">
             <button type="button" data-go={i + 1} className="flex min-h-11 items-center gap-2.5 text-left opacity-55 transition-opacity group-data-[active=true]:opacity-100">
-              <img
-                src={pr.image}
-                alt=""
-                className="h-[35px] w-14 border border-current object-cover grayscale-[.6] transition-all duration-400 group-data-[active=true]:h-[52px] group-data-[active=true]:w-[84px] group-data-[active=true]:grayscale-0"
-              />
+              <span className="block h-[35px] w-14 shrink-0 overflow-hidden border border-current bg-white/20 transition-all duration-400 group-data-[active=true]:h-[52px] group-data-[active=true]:w-[84px]">
+                {/* the photo only shows once it has loaded, so a missing one is just an empty box (no broken-image icon) */}
+                <img src={pr.image} alt="" onLoad={(e) => { e.currentTarget.style.opacity = '1' }}
+                  className="size-full object-cover opacity-0 grayscale-[.6] transition-[opacity,filter] duration-400 group-data-[active=true]:grayscale-0" />
+              </span>
               <span className="opacity-70">[0{i + 1}]</span>
               <span>{pr.title}</span>
             </button>
@@ -706,7 +706,6 @@ function WorkMenu() {
       <div className="absolute left-0 top-full hidden flex-col gap-1.5 pt-2 group-focus-within:flex group-hover:flex">
         <a href="#" data-go="1" className={item}>selected</a>
         <a href="#" data-go="full" className={item}>full</a>
-        <a href={`${import.meta.env.BASE_URL}p5.html`} target="_blank" rel="noopener" className={item}>p5.js ↗</a>
       </div>
     </div>
   )
@@ -893,10 +892,7 @@ const GRID_SVG = <svg aria-hidden width="18" height="18" viewBox="0 0 18 18" fil
 // the list: category pills, the rows / grid switch, then the projects
 function WorksList() {
   const [cat, setCat] = useState<Category | 'all'>('all')
-  const [view, setView] = useState<'rows' | 'grid'>(() => {
-    try { return localStorage.getItem('works-view') === 'grid' ? 'grid' : 'rows' } catch { return 'rows' }
-  })
-  useEffect(() => { try { localStorage.setItem('works-view', view) } catch { /* private mode: just don't remember */ } }, [view])
+  const [view, setView] = useState<'rows' | 'grid'>('rows') // always starts on rows
 
   const shown = WORKS
     .filter((w) => cat === 'all' || w.cats.includes(cat))

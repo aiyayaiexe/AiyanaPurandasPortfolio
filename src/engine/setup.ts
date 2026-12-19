@@ -55,14 +55,12 @@ const postFragment = `
   varying vec2 vUv;
   uniform sampler2D tPicture;
   uniform float uVel, uTime, uFx;
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   void main() {
     float v = clamp(abs(uVel) * 6.0, 0.0, 1.0) * uFx;              // how fast you're scrolling
     vec2 uv = vUv, c = uv - 0.5;
     uv = 0.5 + c * (1.0 - dot(c, c) * 0.12 * v);                     // lens bulge
     uv.x += sin(uv.y * 24.0 + uTime * 4.0) * 0.006 * v;              // wave
     vec3 col = texture2D(tPicture, uv).rgb;                          // (the RGB split is gone)
-    col += (hash(vUv * 800.0 + uTime) - 0.5) * 0.07;                 // film grain
     col *= 1.0 - dot(c, c) * 0.55;                                   // darker edges
     gl_FragColor = vec4(col, 1.0);
   }
@@ -280,13 +278,18 @@ export function createEngine(canvas: HTMLCanvasElement, projects: CardProject[])
 
   // things that depend on screen size or fonts need redoing when those change
 
-  first.layout() // trace the name once at the start
   fifth.layout()
-    const relayout = () => { first.place(true); fifth.layout() }
+  const relayout = () => { first.place(true); fifth.layout() }
   // on resize: move the name with the h1 (same dots, nothing re-traced), and re-spread the contact field
   addEventListener('resize', relayout)
-  document.fonts.ready.then(() => { first.layout(); cards.redrawAll() })
-  // Fonts load a moment after the page. When they're ready, redo the particle name 
+
+  // trace the name only once its font (Playfair) has actually loaded, so it assembles once in the right
+  // letters instead of first in a stand-in font and then jumping. Gives up waiting after 3 seconds.
+  const nameEl = document.querySelector<HTMLElement>('[data-particles] span')
+  const cs = nameEl && getComputedStyle(nameEl)
+  const nameFont = cs ? document.fonts.load(`${cs.fontStyle} ${cs.fontWeight} 100px ${cs.fontFamily}`) : Promise.resolve()
+  Promise.race([nameFont, new Promise((r) => setTimeout(r, 3000))]).then(() => first.layout())
+  document.fonts.ready.then(() => { first.layout(); cards.redrawAll() }) // and again once every font is in
 
   return {
     update(f: Frame) {

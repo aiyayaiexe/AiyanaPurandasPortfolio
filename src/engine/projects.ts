@@ -71,7 +71,7 @@ const vertexShader = `
 // uTime = seconds, so the ripple moves
 // The card is a grid of 48 × 30 little squares (see PlaneGeometry below), so it can bend smoothly.
 
-// pixelates and dissolves the card as it moves away
+// breaks the card apart into squares as it moves away (the picture itself stays sharp)
 const fragmentShader = `
   uniform sampler2D uTex;
   uniform float uOff, uOpacity;
@@ -79,17 +79,15 @@ const fragmentShader = `
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   void main() {
     float o = abs(uOff);                                // distance from current, ignoring direction
-    float px = mix(400.0, 44.0, smoothstep(0.35, 1.2, o)); // how many "big pixels" across: 400 (sharp) down to 44 (chunky)
-    vec2 blocky = floor(vUv * vec2(px * 1.6, px)) / vec2(px * 1.6, px); // snap this spot to the corner of its big pixel
-    vec4 c = texture2D(uTex, mix(vUv, blocky, smoothstep(0.3, 0.9, o))); // read the card picture, more blocky the further away
+    vec4 c = texture2D(uTex, vUv);                      // the card picture, always sharp (so the words never stutter)
     float n = hash(floor(vUv * vec2(64.0, 40.0)));      // a random number for each little square (64 × 40 grid)
     float edge = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y)); // distance to the nearest edge of the card
     if (n < smoothstep(0.45, 1.5, o) - edge * 0.6) discard; // dissolve: drop random squares, edges first
     gl_FragColor = vec4(c.rgb, uOpacity);               // final colour + fade
   }
 `
-// hash = the same fake-random function from the post effects in setup.ts
-// The current card (o = 0) is sharp and whole. As it moves away it turns blocky, then breaks apart.
+// hash = a fake-random number for each little square, so they break away in a scattered order
+// The current card (o = 0) is whole. As it moves away it breaks apart, edges first.
 // "discard" = don't draw this pixel at all, so you see through the gaps.
 
 
