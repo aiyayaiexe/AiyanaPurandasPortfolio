@@ -249,6 +249,7 @@ function useTimeline(){
 
     //everytime you scroll
     const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) { e.preventDefault(); return } // a trackpad pinch arrives as ctrl + wheel: never zoom the page
       if (fullOn) return // full works page scrolls on its own
       //how far you scrolll
       const dy = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY 
@@ -314,6 +315,10 @@ function useTimeline(){
     addEventListener('touchend', onTouchEnd, { signal })
     addEventListener('click', onClick, { signal })
     addEventListener('pointermove', onMouse, { signal })
+    // Safari's pinch-to-zoom (it ignores the CSS that turns zooming off)
+    const noZoom = (e: Event) => e.preventDefault()
+    addEventListener('gesturestart', noZoom, { signal })
+    addEventListener('gesturechange', noZoom, { signal })
 
     //frame stuff
 

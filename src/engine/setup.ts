@@ -54,9 +54,9 @@ const backgroundFragment = `
 const postFragment = `
   varying vec2 vUv;
   uniform sampler2D tPicture;
-  uniform float uVel, uTime, uFx;
+  uniform float uVel, uTime;
   void main() {
-    float v = clamp(abs(uVel) * 6.0, 0.0, 1.0) * uFx;              // how fast you're scrolling
+    float v = clamp(abs(uVel) * 6.0, 0.0, 1.0);                     // how fast you're scrolling
     vec2 uv = vUv, c = uv - 0.5;
     uv = 0.5 + c * (1.0 - dot(c, c) * 0.12 * v);                     // lens bulge
     uv.x += sin(uv.y * 24.0 + uTime * 4.0) * 0.006 * v;              // wave
@@ -103,8 +103,8 @@ export function createDisplay(canvas: HTMLCanvasElement) {
 
   const postMat = new THREE.ShaderMaterial({
     vertexShader: fullScreenVertex, fragmentShader: postFragment,
-    uniforms: { tPicture: { value: picture.texture }, uVel: { value: 0 }, uTime: { value: 0 }, uFx: { value: 1 } },
-    // tPicture is the hidden image from above. uFx = 0 turns the moving effects off for reduced motion.
+    uniforms: { tPicture: { value: picture.texture }, uVel: { value: 0 }, uTime: { value: 0 } },
+    // tPicture is the hidden image from above
   })
   const postScene = new THREE.Scene()
   postScene.add(new THREE.Mesh(quad, postMat))
@@ -307,7 +307,7 @@ export function createEngine(canvas: HTMLCanvasElement, projects: CardProject[])
       const k = 1 - (f.full ?? 0)
       if (k < 1) stage.scene.traverse((o) => {
         const mat = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined
-        if (o !== second.P.pts && mat?.uniforms?.uOpacity) mat.uniforms.uOpacity.value *= k
+        if (o !== second.P.pts && !sparkles.has(o) && mat?.uniforms?.uOpacity) mat.uniforms.uOpacity.value *= k
       })
       stage.render(f.time, f.vel, f.colors, f.mouseX, f.mouseY) // …then draw it all
     },

@@ -264,8 +264,8 @@ export class Sparkles {
   layers: { pts: THREE.Points; mat: THREE.ShaderMaterial; pos: Float32Array; speed: Float32Array; phase: Float32Array; size: number }[] = []
   lastScroll = 0 // the full works page's scroll position last frame, in pixels
 
-  // 25 diamonds in three sizes (size = height in pixels compared to the window's height)
-  constructor(stage: Stage, counts: [number, number][] = [[14, 0.016], [8, 0.022], [3, 0.03]]) {
+  // 25 diamonds in three sizes (size compared to the window's height)
+  constructor(stage: Stage, counts: [number, number][] = [[14, 0.022], [8, 0.03], [3, 0.042]]) {
     this.stage = stage
     const { W, H } = stage.view
     for (const [n, size] of counts) {
@@ -293,6 +293,9 @@ export class Sparkles {
     }
   }
 
+  // is this one of the diamond layers? (so the full works fade leaves them alone)
+  has(o: THREE.Object3D) { return this.layers.some((L) => L.pts === o) }
+
   // scroll = how far down the full works page is scrolled (pixels)
   update(p: number, time: number, full = 0, scroll = 0) {
     const vis = Math.max(win(p, 0.85, 3.15, 0.6), full) // the selected work pages, or the full works page
@@ -303,7 +306,7 @@ export class Sparkles {
 
     for (const L of this.layers) {
       L.mat.uniforms.uOpacity.value = 0.9 * vis
-      L.mat.uniforms.uSize.value = L.size * innerHeight * 1.6 // keep their size right when the window is resized
+      L.mat.uniforms.uSize.value = L.size * innerHeight * 0.41 // in pixels; follows the window's height
       L.pts.visible = vis > 0.01
       const n = L.speed.length
       for (let i = 0; i < n; i++) {
