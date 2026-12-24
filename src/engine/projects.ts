@@ -1,13 +1,38 @@
 import * as THREE from 'three'
 import { clamp, smooth, win } from './setup'
 import type { Stage } from './setup'
+import { isVideo } from './fullWorks'
 export type CardProject = { title: string; tags: string; year: string; image: string }
 // what a card needs from each project in App
 
+type Picture = HTMLImageElement | HTMLCanvasElement // a photo, or one frame copied out of a video
+
+// loads a photo, or grabs a frame from a video, then hands it to done()
+function loadPicture(file: string, done: (pic: Picture) => void) {
+  if (!file) return // no photo yet, keep the placeholder
+  if (!isVideo(file)) {
+    const img = new Image() // an image that isn't on the page
+    img.onload = () => done(img)
+    img.src = file // setting src is what starts it loading
+    return
+  }
+  const v = document.createElement('video') // a video that isn't on the page
+  v.muted = true; v.playsInline = true; v.preload = 'auto'
+  v.onloadeddata = () => { v.currentTime = Math.min(1, v.duration / 2) } // skip to 1 second in, the very start is often blank
+  v.onseeked = () => { // it's there, so copy that frame onto a canvas
+    const cv = document.createElement('canvas')
+    cv.width = v.videoWidth; cv.height = v.videoHeight
+    cv.getContext('2d')!.drawImage(v, 0, 0)
+    done(cv)
+    v.onseeked = null; v.removeAttribute('src'); v.load() // done with the video, let go of it
+  }
+  v.src = file
+}
+
 // draws one card
-function drawCard(pr: CardProject, i: number, img: HTMLImageElement | null) {
+function drawCard(pr: CardProject, i: number, img: Picture | null) {
   // pr = the project, i = its number (0, 1, 2), img = the loaded photo or null (not loaded yet)
-  // HTMLImageElement | null means "a picture OR nothing"
+  // Picture | null means "a picture OR nothing"
 
   const w = 1024, h = 640 // the card picture's size in pixels (16:10 shape, same as the 3D card)
   const cv = document.createElement('canvas') // a hidden canvas to paint on
@@ -98,7 +123,7 @@ export class Cards {
   projects: CardProject[] // from App.tsx
   group = new THREE.Group() // holds all the cards so they can be shown/hidden together
   textures: THREE.CanvasTexture[] = [] // each card's picture, as something the graphics card can use
-  images: (HTMLImageElement | null)[] = [] // each project's photo once it loads (null until then)
+  images: (Picture | null)[] = [] // each project's photo once it loads (null until then)
   cards: { mesh: THREE.Mesh; mat: THREE.ShaderMaterial }[] = []
   // each card's 3D shape (mesh) and its shader settings (mat). = [] means they all start empty.
 
@@ -130,11 +155,8 @@ export class Cards {
       this.images.push(null) // …no photo yet…
       this.cards.push({ mesh, mat }) // …and the mesh + material
 
-      // load the photo, then redraw the card with it
-      const img = new Image() // an image that isn't on the page
-      img.onload = () => { this.images[i] = img; this.redraw(i) }
-      // onload = "when it finishes loading, run this": save the photo and repaint the card with it
-      img.src = pr.image // start loading (e.g. /projects/atom.jpg). Setting src is what starts it.
+      // load the photo (or a frame of the video), then redraw the card with it
+      loadPicture(pr.image, (pic) => { this.images[i] = pic; this.redraw(i) })
     })
   }
 
