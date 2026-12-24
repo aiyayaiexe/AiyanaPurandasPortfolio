@@ -44,13 +44,13 @@ export const WORKS: WorkProject[] = [
     made: 'Built with plain HTML, CSS and JavaScript. The start screen is an atom made of drifting particles. Easy mode covers the first 20 elements, medium covers half the table and hard covers all of it. Each round is worth three points, and the periodic table closes itself after ten seconds.',
   },
   {
-    id: 'nintendo', title: 'Mock Nintendo Campaign', cats: ['design', '3d'], date: '2026-10-20',
-    tagline: 'A mock ad campaign, print to 3D',
-    blurb: 'A practice ad campaign: posters, layouts and a few 3D renders, made to explore how one idea carries across print and screen.',
+    id: 'nintendo', title: 'Mock Nintendo Ad', cats: ['design', '3d'], date: '2026-10-28',
+    tagline: 'One short digital ad',
+    blurb: 'A short mock digital ad for Nintendo, made for practice with Illustrator, Blender and Photoshop.',
     tech: ['Illustrator', 'Blender', 'Photoshop'], image: 'projects/nint.jpg',
   },
   {
-    id: 'perseverance', title: 'Perseverance', cats: ['games', '3d'], date: '2026-12-20',
+    id: 'perseverance', title: 'Perseverance', cats: ['games', '3d'], date: '2026-12-15',
     tagline: 'A climbing game about getting over it',
     blurb: 'Climb a tower of rocks and objects from my own life with nothing but a pot and a hammer. It is hard, but it can be beaten.',
     tech: ['Unity', 'Blender', 'C#', 'WebGL'], image: 'projects/pers.jpg',
@@ -79,7 +79,7 @@ export const WORKS: WorkProject[] = [
     made: 'The shadow finds its way to you with Unity\'s NavMesh and speeds up over time. The edges of the screen darken as it gets closer, so you can feel it before you see it. A timer tracks how long you survive. Water shader by IgniteCoders.',
   },
   {
-    id: 'celestial', title: 'Celestial Planes', cats: ['games', '3d'], date: '2026-11-18',
+    id: 'celestial', title: 'Celestial Planes', cats: ['games', '3d'], date: '2026-11-20',
     tagline: 'Ancient bows meet space-age pistols',
     blurb: 'A Unity game set in a green mountain valley, where an elven bow and a zero-gravity pistol each come with their own story and stats.',
     tech: ['Unity', 'C#', 'WebGL'],
@@ -88,7 +88,7 @@ export const WORKS: WorkProject[] = [
     about: 'My midterm for Core Lab Objects at Parsons.',
   },
   {
-    id: 'coincollect', title: 'Coin Collect', cats: ['games'], date: '2026-12-08',
+    id: 'coincollect', title: 'Coin Collect', cats: ['games'], date: '2026-10-23',
     tagline: 'Grab every coin before time runs out',
     blurb: 'A small Unity game: roam the level, collect all the coins and beat the clock.',
     tech: ['Unity', 'C#', 'WebGL'],
@@ -106,7 +106,7 @@ export const WORKS: WorkProject[] = [
     made: 'MediaPipe finds the points of your hand in the webcam video. My code checks which fingertips are above the joints below them to work out which fingers are up, then matches that to one of six gestures: point, open hand, pinky, fist, peace and three fingers.',
   },
   {
-    id: 'qianyi', title: 'Meet Qianyi', cats: ['web', '3d'], date: '2026-12-08',
+    id: 'qianyi', title: 'Meet Qianyi', cats: ['web', '3d'], date: '2026-10-07',
     tagline: 'A 3D cat you can place in your room',
     blurb: 'A one-page introduction to Qianyi, a 3D cat. Watch the video, spin the model around, or place it in your room with AR on your phone.',
     tech: ['HTML', 'CSS', 'JavaScript', 'model-viewer', 'AR'],

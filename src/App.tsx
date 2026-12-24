@@ -696,8 +696,7 @@ function Cursor() {
 
 //full works page — the project list and banner drawing live in engine/fullWorks.ts
 
-const showDate = (d: string) => d.replace(/-/g, '. ') + '.' // 2026-11-13 → 2026. 11. 13.
-
+const showDate = (d: string) => d.replace(/(\d+)-(\d+)-(\d+)/, '$2. $3. $1.') // 2026-11-13 → 11. 13. 2026.
 // the "Work" dropdown. "Work" itself only opens the menu.
 function WorkMenu() {
   const item = `${navLink} block whitespace-nowrap`
