@@ -125,7 +125,7 @@ export const WORKS: WorkProject[] = [
     made: 'The page reads a file of my YouTube history from September and October, keeps the videos from the day you pick, and plays one at random.',
   },
   {
-    id: 'shihan', title: 'Shihan', cats: ['web', 'design'], date: '2026-09-11',
+    id: 'shihan', title: 'Shihan', cats: ['web', 'design'], date: '2026-09-06',
     tagline: 'A dojo wall, drawn in code',
     blurb: 'A wall of wooden name plaques for aikido shihan, or master instructors, drawn entirely with code. It fills with more names as the window gets wider.',
     tech: ['p5.js', 'JavaScript'], image: 'projects/shihanp1.png',
@@ -136,7 +136,7 @@ export const WORKS: WorkProject[] = [
     learned: 'How to draw with basic shapes, loops, arrays, and rotation. My first sketch did not account for window size, so I made the wall adjust to fit, and I liked that version better.',
   },
   {
-    id: 'bullethell', title: 'Bullet Hell', cats: ['games', 'web'], date: '2026-11-16',
+    id: 'bullethell', title: 'Bullet Hell', cats: ['games', 'web'], date: '2026-10-25',
     tagline: 'Dodge, survive, get laughed at',
     blurb: 'A short browser game: steer the blue dot, dodge the falling red squares and last as long as you can.',
     tech: ['p5.js', 'JavaScript'], image: 'projects/bulletv1.mov',
@@ -154,7 +154,7 @@ export const WORKS: WorkProject[] = [
     made: 'The time is drawn on a hidden canvas. Each digit in the grid checks that canvas and turns black if it sits on top of a number.',
   },
   {
-    id: 'barclock', title: 'Bar Clock', cats: ['web', 'design'], date: '2026-09-28',
+    id: 'barclock', title: 'Bar Clock', cats: ['web', 'design'], date: '2026-09-25',
     tagline: 'A clock with no numbers',
     blurb: 'Three bars stand for the hour, minute and second. Each one grows as time passes, then starts over.',
     tech: ['p5.js', 'JavaScript'], image: 'projects/barv1.mov',
@@ -162,7 +162,7 @@ export const WORKS: WorkProject[] = [
     source: 'https://github.com/aiyayaiexe/barClock',
   },
   {
-    id: 'cmy', title: 'CMY', cats: ['web', 'design'], date: '2026-10-19',
+    id: 'cmy', title: 'CMY', cats: ['web', 'design'], date: '2026-10-15',
     tagline: 'Three colors, always mixing',
     blurb: 'See-through cyan, magenta and yellow circles spin in and out of each other, leaving soft trails and new colors where they overlap.',
     tech: ['p5.js', 'JavaScript'], image: 'projects/cmyv1.mov',
@@ -170,7 +170,7 @@ export const WORKS: WorkProject[] = [
     source: 'https://github.com/aiyayaiexe/cmy',
   },
   {
-    id: 'opticalillusion', title: 'Optical Illusion', cats: ['web', 'design'], date: '2026-10-19',
+    id: 'opticalillusion', title: 'Optical Illusion', cats: ['web', 'design'], date: '2026-10-09',
     tagline: 'Stare at the red dot',
     blurb: 'Black and white diamonds nested around one red square. The image is still, but it may not look that way.',
     tech: ['p5.js', 'JavaScript'], image: 'projects/optp1.png',
@@ -178,7 +178,7 @@ export const WORKS: WorkProject[] = [
     source: 'https://github.com/aiyayaiexe/opticalIllusion',
   },
   {
-    id: '8ball', title: '8 Ball', cats: ['web', 'design'], date: '2026-11-22',
+    id: '8ball', title: '8 Ball', cats: ['web', 'design'], date: '2026-10-02',
     tagline: 'Five pool balls, one function',
     blurb: 'A row of pool balls drawn in code. One reusable function draws every ball from a list of colors and numbers.',
     tech: ['p5.js', 'JavaScript'], image: 'projects/8ballp1.png',

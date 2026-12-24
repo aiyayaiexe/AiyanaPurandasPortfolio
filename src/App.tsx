@@ -343,7 +343,8 @@ function useTimeline(){
         el.style.transform = `translateY(${(p - clamp(p, from, to)) * -60}px)`
         //blurs as you go
         el.style.filter = o < 0.99 ? `blur(${(1 - o) * 10}px)` : 'none'
-        el.dataset.live = String(o > 0.5) // makes it clickable if half is visable
+        const live = String(o > 0.5) // makes it clickable if half is visable
+        if (el.dataset.live !== live) el.dataset.live = live // only when it changes (the videos listen for it)
       })
 
       // works
@@ -485,14 +486,14 @@ function Front() {
   )
 }
 
-// the small picture in the Selected work list. It only shows once it has loaded,
-// so a missing one is just an empty box (no broken-image icon)
+// the small picture or video in the Selected work list (an empty box if there isn't one, or it doesn't load)
 function Thumb({ path }: { path?: string }) {
-  const look = 'size-full object-cover opacity-0 grayscale-[.6] transition-[opacity,filter] duration-400 group-data-[active=true]:grayscale-0'
-  if (!path) return null
+  const [broken, setBroken] = useState(false)
+  const look = 'grayscale-[.6] transition-[opacity,filter] duration-400 group-data-[active=true]:grayscale-0'
+  if (!path || broken) return null
   return isVideo(path)
-    ? <video src={`${file(path)}#t=1`} muted playsInline preload="metadata" onLoadedData={(e) => { e.currentTarget.style.opacity = '1' }} className={look} />
-    : <img src={file(path)} alt="" onLoad={(e) => { e.currentTarget.style.opacity = '1' }} className={look} />
+    ? <Clip src={file(path)} label="" onError={() => setBroken(true)} className={look} />
+    : <img src={file(path)} alt="" onError={() => setBroken(true)} className={`size-full object-cover ${look}`} />
 }
 
 function Works() {
@@ -504,14 +505,14 @@ function Works() {
       <ol className="mono-label flex max-w-[360px] flex-col gap-1.5">
         {FEATURED.map((pr, i) => (
           <li key={pr.id} data-work-item className="group">
-            <button type="button" data-go={i + 1} className="flex min-h-11 items-center gap-2.5 text-left opacity-55 transition-opacity group-data-[active=true]:opacity-100">
+            <button type="button" data-go={i + 1} className="flex min-h-11 items-center gap-4 text-left opacity-55 transition-opacity group-data-[active=true]:opacity-100">
               <span className="block h-[35px] w-14 shrink-0 overflow-hidden border border-current bg-white/20 transition-all duration-400 group-data-[active=true]:h-[52px] group-data-[active=true]:w-[84px]">
                 <Thumb path={pr.image} />
               </span>
               <span className="opacity-70">[0{i + 1}]</span>
               <span>{pr.title}</span>
             </button>
-            <p className="mb-2 ml-[66px] max-h-0 overflow-hidden normal-case leading-normal tracking-[.02em] transition-[max-height] duration-500 group-data-[active=true]:max-h-[90px] max-md:hidden max-md:group-data-[active=true]:block">
+            <p className="mb-2 ml-[100px] max-h-0 overflow-hidden normal-case leading-normal tracking-[.02em] transition-[max-height,margin] duration-500 group-data-[active=true]:mt-2 group-data-[active=true]:max-h-[90px] max-md:hidden max-md:group-data-[active=true]:block">
               {pr.tagline}
               {/* data-go opens the full works page, data-open picks the project */}
               <a href="#" data-go="full" data-open={pr.id} className="mt-1 block w-fit border-b border-current uppercase tracking-[.12em]">open ↗</a>
@@ -752,23 +753,54 @@ function Banner({ title }: { title: string }) {
   )
 }
 
-// a video that loops with no sound. It only loads and plays while you can see it
-function Clip({ src, label, onError }: { src: string; label: string; onError: () => void }) {
+// the first frame of each video, copied the first time it loads (nothing is saved to a file).
+// it sits behind the video so there's never an empty moment before it starts
+const stills = new Map<string, string>()
+function copyFrame(v: HTMLVideoElement) {
+  const cv = document.createElement('canvas')
+  cv.width = 960; cv.height = Math.round((960 * v.videoHeight) / v.videoWidth)
+  const x = cv.getContext('2d')!
+  x.drawImage(v, 0, 0, cv.width, cv.height)
+  if (x.getImageData(0, 0, 1, 1).data[3] === 0) return '' // still see-through = the frame isn't ready yet
+  return cv.toDataURL('image/jpeg', 0.8)
+}
+
+// a video that loops with no sound. It fades in once it has loaded,
+// and only plays while it's on the screen, or just about to be
+function Clip({ src, label, onError, className = '' }: { src: string; label: string; onError: () => void; className?: string }) {
+  const [still, setStill] = useState(stills.get(src) ?? '')
+  // keeps the frame the first time there is one, then lets the video show
+  const grab = (v: HTMLVideoElement) => {
+    if (still) return
+    const pic = stills.get(src) || copyFrame(v)
+    if (!pic) return
+    stills.set(src, pic)
+    setStill(pic)
+  }
   const ref = useRef<HTMLVideoElement>(null)
   useEffect(() => {
-    const v = ref.current!, layer = v.closest<HTMLElement>('[data-full]')!
+    const v = ref.current!, layer = v.closest<HTMLElement>('[data-full], [data-scene]')!
     let seen = false // is it on the screen?
     const sync = () => {
       if (seen && layer.dataset.live === 'true') v.play().catch(() => {}) // catch = fine if the browser says no
       else v.pause()
     }
-    const io = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; sync() })
-    const mo = new MutationObserver(sync) // the full works page opened or closed
+    const io = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; sync() },
+      { root: layer, rootMargin: '300px' }) // 300px early, so it's already going when you scroll to it
+    const mo = new MutationObserver(sync) // that page or section opened or closed
     io.observe(v)
     mo.observe(layer, { attributeFilter: ['data-live'] })
     return () => { io.disconnect(); mo.disconnect() }
   }, [])
-  return <video ref={ref} src={src} aria-label={label} onError={onError} muted loop playsInline preload="none" className="size-full object-cover" />
+  return (
+    <video ref={ref} src={src} aria-label={label || undefined} aria-hidden={!label} onError={onError}
+      // a tiny skip makes the browser get the first frame ready, even before you scroll to it
+      onLoadedData={(e) => { if (!still) e.currentTarget.currentTime = 0.01 }}
+      onSeeked={(e) => grab(e.currentTarget)} onTimeUpdate={(e) => grab(e.currentTarget)}
+      muted loop playsInline preload="metadata"
+      style={{ opacity: still ? 1 : 0, backgroundImage: still ? `url("${still}")` : undefined }}
+      className={`size-full bg-cover bg-center object-cover transition-[opacity,filter] duration-400 ${className}`} />
+  )
 }
 
 // the project's photo or video, or a soft placeholder if there isn't one (or it doesn't load)
@@ -776,7 +808,7 @@ function Photo({ project, className = '' }: { project: WorkProject; className?: 
   const [broken, setBroken] = useState(false)
   const src = file(project.image)
   return (
-    <span className={`block overflow-hidden rounded-[14px] border border-white/80 bg-[#E4D5F1] shadow-[0_30px_60px_-40px_rgba(58,42,66,.55)] ${className}`}>
+    <span className={`block overflow-hidden rounded-[14px] bg-[#E4D5F1] shadow-[0_30px_60px_-40px_rgba(58,42,66,.55)] ${className}`}>
       {!src || broken
         ? <span className="mono-label flex size-full items-center justify-center text-[var(--fw-soft)]">photo</span>
         : isVideo(src)
@@ -887,7 +919,7 @@ function CaseStudy({ project }: { project: WorkProject }) {
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-6">
             {project.process.map((pic) => (
               <figure key={pic.image} className="flex flex-col gap-2.5">
-                <img src={import.meta.env.BASE_URL + pic.image} alt={pic.caption} className="aspect-[4/3] w-full rounded-[14px] border border-white/80 object-cover" />
+                <img src={import.meta.env.BASE_URL + pic.image} alt={pic.caption} className="aspect-[4/3] w-full rounded-[14px] object-cover" />
                 <figcaption className={`${fwMono} text-[14px] text-[var(--fw-soft)]`}>{pic.caption}</figcaption>
               </figure>
             ))}

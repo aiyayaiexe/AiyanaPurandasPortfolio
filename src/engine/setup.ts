@@ -299,7 +299,7 @@ export function createEngine(canvas: HTMLCanvasElement, projects: CardProject[])
       first.update(f.p, ink, mouse, f.dt) // move every effect for this frame
       second.update(f.p, ink, mouse, f.time, f.full ?? 0)
       sparkles.update(f.p, f.time, f.full ?? 0, f.fullScroll ?? 0)
-      cards.update(f.p, f.vel, f.time)
+      cards.update(f.p, f.vel, f.time, f.full ?? 0)
       third.update(f.p, ink, f.time, mouse)
       fourth.update(f.p, ink, f.time)
       fifth.update(f.p, mouse, f.dt)

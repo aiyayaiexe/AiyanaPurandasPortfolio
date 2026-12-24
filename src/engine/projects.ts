@@ -5,11 +5,11 @@ import { isVideo } from './fullWorks'
 export type CardProject = { title: string; tags: string; year: string; image: string }
 // what a card needs from each project in App
 
-type Picture = HTMLImageElement | HTMLCanvasElement // a photo, or one frame copied out of a video
+type Picture = HTMLImageElement | HTMLVideoElement
 
-// loads a photo, or grabs a frame from a video, then hands it to done()
+// loads a photo or a video, then hands it to done()
 function loadPicture(file: string, done: (pic: Picture) => void) {
-  if (!file) return // no photo yet, keep the placeholder
+  if (!file) return // nothing yet, keep the placeholder
   if (!isVideo(file)) {
     const img = new Image() // an image that isn't on the page
     img.onload = () => done(img)
@@ -17,32 +17,24 @@ function loadPicture(file: string, done: (pic: Picture) => void) {
     return
   }
   const v = document.createElement('video') // a video that isn't on the page
-  v.muted = true; v.playsInline = true; v.preload = 'auto'
-  v.onloadeddata = () => { v.currentTime = Math.min(1, v.duration / 2) } // skip to 1 second in, the very start is often blank
-  v.onseeked = () => { // it's there, so copy that frame onto a canvas
-    const cv = document.createElement('canvas')
-    cv.width = v.videoWidth; cv.height = v.videoHeight
-    cv.getContext('2d')!.drawImage(v, 0, 0)
-    done(cv)
-    v.onseeked = null; v.removeAttribute('src'); v.load() // done with the video, let go of it
-  }
+  v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'
+  v.onloadeddata = () => done(v)
   v.src = file
 }
 
-// draws one card
-function drawCard(pr: CardProject, i: number, img: Picture | null) {
-  // pr = the project, i = its number (0, 1, 2), img = the loaded photo or null (not loaded yet)
+// draws one card onto cv
+function drawCard(cv: HTMLCanvasElement, pr: CardProject, i: number, img: Picture | null) {
+  // cv = the canvas to paint on, pr = the project, i = its number (0, 1, 2), img = the loaded photo or null (not loaded yet)
   // Picture | null means "a picture OR nothing"
 
-  const w = 1024, h = 640 // the card picture's size in pixels (16:10 shape, same as the 3D card)
-  const cv = document.createElement('canvas') // a hidden canvas to paint on
-  cv.width = w
-  cv.height = h
+  const w = cv.width, h = cv.height
   const x = cv.getContext('2d')! // the 2D paint tool, ! = "trust me, it exists"
 
   if (img) { // photo, cropped to fill the card
-    const s = Math.max(w / img.width, h / img.height)
-    x.drawImage(img, (w - img.width * s) / 2, (h - img.height * s) / 2, img.width * s, img.height * s)
+    const iw = img instanceof HTMLVideoElement ? img.videoWidth : img.width
+    const ih = img instanceof HTMLVideoElement ? img.videoHeight : img.height
+    const s = Math.max(w / iw, h / ih)
+    x.drawImage(img, (w - iw * s) / 2, (h - ih * s) / 2, iw * s, ih * s)
     // draw it centred
   } else { // placeholder until the photo loads
     const g = x.createLinearGradient(0, 0, w * 0.4, h) // a diagonal gradient
@@ -72,8 +64,6 @@ function drawCard(pr: CardProject, i: number, img: Picture | null) {
   x.fillText(`[0${i + 1}] ${pr.tags.toUpperCase()}`, 48, h - 48)
   x.fillText(pr.year, w - 110, h - 48) // the year, bottom right
   x.globalAlpha = 1 // back to fully solid
-
-  return cv // hand back the finished canvas (three.js turns it into a texture)
 }
 
 
@@ -123,7 +113,8 @@ export class Cards {
   projects: CardProject[] // from App.tsx
   group = new THREE.Group() // holds all the cards so they can be shown/hidden together
   textures: THREE.CanvasTexture[] = [] // each card's picture, as something the graphics card can use
-  images: (Picture | null)[] = [] // each project's photo once it loads (null until then)
+  images: (Picture | null)[] = [] // each project's photo or video once it loads (null until then)
+  shownAt: number[] = [] // the moment of the video each card is showing, so it only repaints for a new frame
   cards: { mesh: THREE.Mesh; mat: THREE.ShaderMaterial }[] = []
   // each card's 3D shape (mesh) and its shader settings (mat). = [] means they all start empty.
 
@@ -134,8 +125,10 @@ export class Cards {
     stage.scene.add(this.group) // put the group in the 3D world
 
     projects.forEach((pr, i) => { // for every project:
-      const tex = new THREE.CanvasTexture(drawCard(pr, i, null))
-      // paint the card (placeholder for now, no photo yet) and turn the canvas into a texture
+      const cv = document.createElement('canvas') // a hidden canvas to paint on
+      cv.width = 1024; cv.height = 640 // the card picture's size in pixels (16:10 shape, same as the 3D card)
+      drawCard(cv, pr, i, null) // paint the card (placeholder for now, no photo yet)…
+      const tex = new THREE.CanvasTexture(cv) // …and turn the canvas into a texture
       tex.generateMipmaps = true
       tex.minFilter = THREE.LinearMipmapLinearFilter
       tex.anisotropy = 8
@@ -155,14 +148,14 @@ export class Cards {
       this.images.push(null) // …no photo yet…
       this.cards.push({ mesh, mat }) // …and the mesh + material
 
-      // load the photo (or a frame of the video), then redraw the card with it
+      // load the photo or video, then redraw the card with it
       loadPicture(pr.image, (pic) => { this.images[i] = pic; this.redraw(i) })
     })
   }
 
   // repaint card i (with its photo if loaded) and send the new picture to the graphics card
   redraw(i: number) {
-    this.textures[i].image = drawCard(this.projects[i], i, this.images[i])
+    drawCard(this.textures[i].image as HTMLCanvasElement, this.projects[i], i, this.images[i])
     this.textures[i].needsUpdate = true // tells three.js the picture changed
   }
 
@@ -170,10 +163,23 @@ export class Cards {
   redrawAll() { this.projects.forEach((_, i) => this.redraw(i)) }
   // _ = "I don't need this value" (the project itself). Only i is used.
 
-  // runs every frame
-  update(p: number, vel: number, time: number) {
+  // plays card i's video while you're on it (on = true) and paints each new frame onto the card
+  playVideo(i: number, on: boolean) {
+    const v = this.images[i]
+    if (!(v instanceof HTMLVideoElement)) return // it's a photo, or not loaded yet
+    if (!on) { if (!v.paused) v.pause(); return }
+    if (v.paused) v.play().catch(() => {}) // catch = fine if the browser says no
+    if (v.readyState < 2 || v.currentTime === this.shownAt[i]) return // no new frame yet
+    this.shownAt[i] = v.currentTime
+    this.redraw(i)
+  }
+
+  // runs every frame. full = how much the full works page is covering this one (0 to 1)
+  update(p: number, vel: number, time: number, full: number) {
     const vis = win(p, 0.85, 3.15, 0.6) // the works page
     this.group.visible = vis > 0.001 // hide all cards when not on it
+    const watching = this.group.visible && full < 0.5
+    this.cards.forEach((_, i) => this.playVideo(i, watching && Math.abs(i - (p - 1)) < 0.8)) // only the card you're on plays
     if (!this.group.visible) return // and skip the rest
 
     const { view } = this.stage // screen size in 3D units
