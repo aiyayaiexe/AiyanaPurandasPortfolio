@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { createEngine, clamp, win } from "./engine/setup"
-import { bannerDots, BANNER_PAD, CATEGORIES, WORKS, FULL_COLORS } from "./engine/fullWorks"
+import { bannerDots, BANNER_PAD, CATEGORIES, WORKS, FEATURED, isVideo, FULL_COLORS } from "./engine/fullWorks"
 import type { Category, WorkProject } from "./engine/fullWorks"
 
 const pages = [0,1,2,3,4.5,6,7.5]
@@ -26,33 +26,13 @@ const PALETTE_KEYS: [number, string][] = [
   [5.25, 'resume'], [5.6, 'skills'], [6.6, 'skills'], [7.1, 'contact'],
 ]
 
-type project = {
-  title: string
-  tags: string
-  year: string
-  blurb: string 
-  link: string 
-  image: string
-}
+// the full address of a file in public/
+const file = (path?: string) => (path ? import.meta.env.BASE_URL + path : '')
 
-const PROJECTS: project[] = [
-  {
-    title: 'Atom Simulation', tags: 'JavaScript · HTML/CSS', year: '2026',
-    blurb: 'xyz',
-    link: '#', image: `${import.meta.env.BASE_URL}projects/atom.jpg`, // the file goes in public/projects/
-  },
-  {
-    title: 'Mock Nintendo Campaign', tags: 'Illustrator · Blender · Photoshop', year: '2026',
-    blurb: 'xyz',
-    link: '#', image: `${import.meta.env.BASE_URL}projects/nint.jpg`, // the file goes in public/projects/
-  },
-  {
-    title: 'Perseverance', tags: 'unity · WebGL · c#', year: '2026',
-    blurb: 'xyz',
-    link: '#', image: `${import.meta.env.BASE_URL}projects/pers.jpg`, // the file goes in public/projects/
-  },
-  //to add more add another page
-]
+// the 3D cards on the main page, made from the featured projects in engine/fullWorks.ts
+const CARDS = FEATURED.map((w) => ({
+  title: w.title, tags: w.tech.join(' · '), year: w.date.slice(0, 4), image: file(w.image),
+}))
 
 //for resume, ** is bold
 type Entry = { date: string; title: string; org: string; meta: string; points: string[]; tags?: string[] }
@@ -294,7 +274,7 @@ function useTimeline(){
     //saves the mouse cordinates for the thingy at the bottom
     const onMouse = (e: PointerEvent) => { mouse.x = e.clientX; mouse.y = e.clientY }
 
-    const engine = createEngine(document.getElementById('stage') as HTMLCanvasElement, PROJECTS)
+    const engine = createEngine(document.getElementById('stage') as HTMLCanvasElement, CARDS)
     const fullPage = document.querySelector<HTMLElement>('[data-full]') // the full works layer (its scroll moves the diamonds)
 
     // links like #resume (from the full works page) open that section
@@ -371,7 +351,7 @@ function useTimeline(){
       //starts project 1
       const q = p - 1
       //rounds to pick the current project
-      const active = clamp(Math.round(q), 0, PROJECTS.length - 1)
+      const active = clamp(Math.round(q), 0, FEATURED.length - 1)
       //shows one and not the rest
       each('[data-work-item]', (li, i) => { li.dataset.active = String(i === active) })
 
@@ -388,7 +368,8 @@ function useTimeline(){
         el.style.visibility = fullAmt < 0.01 ? 'hidden' : 'visible'
         el.style.filter = fullAmt < 0.99 ? `blur(${(1 - fullAmt) * 10}px)` : 'none'
         el.style.transform = fullAmt < 0.999 ? `translateY(${(1 - fullAmt) * 40}px)` : 'none'
-        el.dataset.live = String(fullAmt > 0.5)
+        const live = String(fullAmt > 0.5)
+        if (el.dataset.live !== live) el.dataset.live = live // only when it changes (the videos listen for it)
       })
       each('[data-cursor]', (el) => { el.style.transform = `translate(${mouse.x}px, ${mouse.y}px)` })
 
@@ -504,6 +485,16 @@ function Front() {
   )
 }
 
+// the small picture in the Selected work list. It only shows once it has loaded,
+// so a missing one is just an empty box (no broken-image icon)
+function Thumb({ path }: { path?: string }) {
+  const look = 'size-full object-cover opacity-0 grayscale-[.6] transition-[opacity,filter] duration-400 group-data-[active=true]:grayscale-0'
+  if (!path) return null
+  return isVideo(path)
+    ? <video src={`${file(path)}#t=1`} muted playsInline preload="metadata" onLoadedData={(e) => { e.currentTarget.style.opacity = '1' }} className={look} />
+    : <img src={file(path)} alt="" onLoad={(e) => { e.currentTarget.style.opacity = '1' }} className={look} />
+}
+
 function Works() {
   return (
     <Scene from={0.75} to={3.25} className="flex flex-col justify-center max-md:justify-end max-md:pb-[90px]">
@@ -511,25 +502,24 @@ function Works() {
       {/* list on the left */} 
       <h2 className="mb-3.5 text-[clamp(26px,2.4vw,38px)] font-normal uppercase tracking-[-.02em]">Selected work</h2>
       <ol className="mono-label flex max-w-[360px] flex-col gap-1.5">
-        {PROJECTS.map((pr, i) => (
-          <li key={i} data-work-item className="group">
+        {FEATURED.map((pr, i) => (
+          <li key={pr.id} data-work-item className="group">
             <button type="button" data-go={i + 1} className="flex min-h-11 items-center gap-2.5 text-left opacity-55 transition-opacity group-data-[active=true]:opacity-100">
               <span className="block h-[35px] w-14 shrink-0 overflow-hidden border border-current bg-white/20 transition-all duration-400 group-data-[active=true]:h-[52px] group-data-[active=true]:w-[84px]">
-                {/* the photo only shows once it has loaded, so a missing one is just an empty box (no broken-image icon) */}
-                <img src={pr.image} alt="" onLoad={(e) => { e.currentTarget.style.opacity = '1' }}
-                  className="size-full object-cover opacity-0 grayscale-[.6] transition-[opacity,filter] duration-400 group-data-[active=true]:grayscale-0" />
+                <Thumb path={pr.image} />
               </span>
               <span className="opacity-70">[0{i + 1}]</span>
               <span>{pr.title}</span>
             </button>
             <p className="mb-2 ml-[66px] max-h-0 overflow-hidden normal-case leading-normal tracking-[.02em] transition-[max-height] duration-500 group-data-[active=true]:max-h-[90px] max-md:hidden max-md:group-data-[active=true]:block">
-              {pr.blurb}{' '}
-              <a href={pr.link} target="_blank" rel="noopener" className="border-b border-current uppercase tracking-[.12em]">open ↗</a>
+              {pr.tagline}
+              {/* data-go opens the full works page, data-open picks the project */}
+              <a href="#" data-go="full" data-open={pr.id} className="mt-1 block w-fit border-b border-current uppercase tracking-[.12em]">open ↗</a>
             </p>
           </li>
         ))}
       </ol>
-      <a href="#" data-go="full" className="mono-label mt-5 inline-block self-start rounded-full border border-current px-4 py-2 transition-colors hover:bg-white/15">
+      <a href="#" data-go="full" data-open="list" className="mono-label mt-5 inline-block self-start rounded-full border border-current px-4 py-2 transition-colors hover:bg-white/15">
         full works →
       </a>
     </Scene>
@@ -709,28 +699,34 @@ function WorkMenu() {
       </button>
       <div className="absolute left-0 top-full hidden flex-col gap-1.5 pt-2 group-focus-within:flex group-hover:flex">
         <a href="#" data-go="1" className={item}>selected</a>
-        <a href="#" data-go="full" className={item}>full</a>
+        <a href="#" data-go="full" data-open="list" className={item}>full</a>
       </div>
     </div>
   )
 }
 
 // which project is open on the full works page (nothing in the address bar).
-// any link with data-open="atom" opens that one; data-open="" goes back to the list
+// any link with data-open="atom" opens that one. data-open="" goes back to the list, at the
+// project you were just on. data-open="list" goes to the top of the list
 function useOpenProject() {
-  const [open, setOpen] = useState<WorkProject | null>(null)
+  // open = the project showing (null = the list), from = the one to land on when the list comes back
+  const [state, setState] = useState<{ open: WorkProject | null; from: string }>({ open: null, from: '' })
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       const link = (e.target as Element).closest<HTMLElement>('[data-open]')
       if (!link) return
       e.preventDefault()
-      setOpen(WORKS.find((w) => w.id === link.dataset.open) ?? null)
+      const id = link.dataset.open
+      setState((was) => ({
+        open: WORKS.find((w) => w.id === id) ?? null,
+        from: id === '' ? was.open?.id ?? '' : '',
+      }))
       document.querySelector('[data-full]')?.scrollTo({ top: 0 }) // start the new view at the top
     }
     addEventListener('click', onClick)
     return () => removeEventListener('click', onClick)
   }, [])
-  return open
+  return state
 }
 
 // shared looks for the full works page
@@ -756,14 +752,36 @@ function Banner({ title }: { title: string }) {
   )
 }
 
-// the project's photo, or a soft placeholder if there isn't one (or it doesn't load)
+// a video that loops with no sound. It only loads and plays while you can see it
+function Clip({ src, label, onError }: { src: string; label: string; onError: () => void }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  useEffect(() => {
+    const v = ref.current!, layer = v.closest<HTMLElement>('[data-full]')!
+    let seen = false // is it on the screen?
+    const sync = () => {
+      if (seen && layer.dataset.live === 'true') v.play().catch(() => {}) // catch = fine if the browser says no
+      else v.pause()
+    }
+    const io = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; sync() })
+    const mo = new MutationObserver(sync) // the full works page opened or closed
+    io.observe(v)
+    mo.observe(layer, { attributeFilter: ['data-live'] })
+    return () => { io.disconnect(); mo.disconnect() }
+  }, [])
+  return <video ref={ref} src={src} aria-label={label} onError={onError} muted loop playsInline preload="none" className="size-full object-cover" />
+}
+
+// the project's photo or video, or a soft placeholder if there isn't one (or it doesn't load)
 function Photo({ project, className = '' }: { project: WorkProject; className?: string }) {
   const [broken, setBroken] = useState(false)
+  const src = file(project.image)
   return (
     <span className={`block overflow-hidden rounded-[14px] border border-white/80 bg-[#E4D5F1] shadow-[0_30px_60px_-40px_rgba(58,42,66,.55)] ${className}`}>
-      {project.image && !broken
-        ? <img src={import.meta.env.BASE_URL + project.image} alt={project.title} onError={() => setBroken(true)} className="size-full object-cover" />
-        : <span className="mono-label flex size-full items-center justify-center text-[var(--fw-soft)]">photo</span>}
+      {!src || broken
+        ? <span className="mono-label flex size-full items-center justify-center text-[var(--fw-soft)]">photo</span>
+        : isVideo(src)
+          ? <Clip src={src} label={project.title} onError={() => setBroken(true)} />
+          : <img src={src} alt={project.title} onError={() => setBroken(true)} className="size-full object-cover" />}
     </span>
   )
 }
@@ -798,7 +816,7 @@ function WorkLinks({ project, withOpen = true, size = 'text-[16px]' }: { project
 // one project in the rows view: big photo on one side, words on the other (sides swap every row)
 function Row({ project, flip }: { project: WorkProject; flip: boolean }) {
   return (
-    <article className={`flex flex-wrap items-center gap-16 border-t border-[rgba(58,42,66,.15)] py-12 max-md:gap-8 ${flip ? 'flex-row-reverse' : ''}`}>
+    <article data-work={project.id} className={`flex flex-wrap items-center gap-16 border-t border-[rgba(58,42,66,.15)] py-12 max-md:gap-8 ${flip ? 'flex-row-reverse' : ''}`}>
       <a href="#" data-open={project.id} tabIndex={-1} className="min-w-0 flex-[1.35_1_480px] max-md:basis-full">
         <Photo project={project} className="aspect-[16/10]" />
       </a>
@@ -817,7 +835,7 @@ function Row({ project, flip }: { project: WorkProject; flip: boolean }) {
 // one project in the grid view (three across)
 function Tile({ project }: { project: WorkProject }) {
   return (
-    <article className="flex flex-col gap-3.5">
+    <article data-work={project.id} className="flex flex-col gap-3.5">
       <a href="#" data-open={project.id} tabIndex={-1}><Photo project={project} className="aspect-[16/10] rounded-xl" /></a>
       <Meta project={project} size="text-[14px]" />
       <h2 className="text-[28px] font-medium leading-[1.1] tracking-[-.02em]">{project.title}</h2>
@@ -894,9 +912,20 @@ const ROWS_SVG = <svg aria-hidden width="18" height="18" viewBox="0 0 18 18" fil
 const GRID_SVG = <svg aria-hidden width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.4">{[1.5, 7, 12.5].flatMap((x) => [2, 10].map((y) => <rect key={`${x}-${y}`} x={x} y={y} width="4" height="6" rx="1" />))}</svg>
 
 // the list: category pills, the rows / grid switch, then the projects
-function WorksList() {
-  const [cat, setCat] = useState<Category | 'all'>('all')
-  const [view, setView] = useState<'rows' | 'grid'>('rows') // always starts on rows
+type Filter = Category | 'all'
+type View = 'rows' | 'grid'
+type ListProps = { cat: Filter; setCat: (c: Filter) => void; view: View; setView: (v: View) => void; from: string }
+
+function WorksList({ cat, setCat, view, setView, from }: ListProps) {
+  // when you come back from a project, put that project in the middle of the screen
+  // (LayoutEffect = before the screen is drawn, so you never see it jump)
+  useLayoutEffect(() => {
+    const el = from && document.querySelector<HTMLElement>(`[data-work="${from}"]`)
+    const page = document.querySelector<HTMLElement>('[data-full]')
+    if (!el || !page) return
+    const box = el.getBoundingClientRect(), view = page.getBoundingClientRect()
+    page.scrollTop += box.top - view.top - Math.max(70, (view.height - box.height) / 2) // 70 keeps it clear of the header
+  }, [from])
 
   const shown = WORKS
     .filter((w) => cat === 'all' || w.cats.includes(cat))
@@ -930,7 +959,13 @@ function WorksList() {
 
 // the full works page: a layer over the timeline that fades in and out (see useTimeline)
 function FullWorks() {
-  const open = useOpenProject()
+  const { open, from } = useOpenProject()
+  // kept here and not in WorksList, because the list goes away while a project is open and would forget them
+  const [cat, setCat] = useState<Filter>('all')
+  const [view, setView] = useState<View>('rows') // starts on rows
+  // if you used ← → to reach a project the category is hiding, show all so it's there when you go back
+  const hidden = open && cat !== 'all' && !open.cats.includes(cat)
+  if (hidden) setCat('all')
   const back = `mono-label self-start py-3 text-[13px] hover:underline`
 
   // pt-[54px]: the header text is 18px from the top and 18px tall, so the page starts 18px below it — the same gap
@@ -947,7 +982,7 @@ function FullWorks() {
           <>
             <a key="to-home" href="#" data-go="0" className={back}>← back to home</a>
             <Banner title="full works" />
-            <WorksList />
+            <WorksList cat={cat} setCat={setCat} view={view} setView={setView} from={from} />
           </>
         )}
       </div>

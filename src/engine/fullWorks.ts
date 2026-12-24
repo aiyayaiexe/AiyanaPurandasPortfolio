@@ -4,7 +4,8 @@
 
 
 // ---------- projects ----------
-// The main page's "Selected work" still uses PROJECTS in App.tsx — the first three here match it.
+// This one list runs everything: "Selected work" on the main page shows the ones marked featured: true,
+// and the full works page shows all of them. Change something here and it changes in both.
 
 export type Category = 'games' | 'web' | '3d' | 'design'
 
@@ -12,11 +13,12 @@ export type WorkProject = {
   id: string // a short name for the project, no spaces
   title: string
   cats: Category[]
-  date: string // yyyy-mm-dd, used for sorting and shown as 2026. 11. 13.
+  date: string // yyyy-mm-dd, used for sorting and shown as 11. 13. 2026.
   tagline: string
   blurb: string
   tech: string[]
-  image?: string // put photos in public/projects/ — leave out to show the photo placeholder
+  image?: string // a photo OR a video, in public/projects/ — leave out to show the placeholder
+  featured?: boolean // true = also in "Selected work" on the main page (it has room for three)
   play?: string // itch.io / live link
   source?: string // github link
 
@@ -35,22 +37,22 @@ export const CATEGORIES: [Category | 'all', string][] = [
 // blurbs and dates are placeholders — swap in your own
 export const WORKS: WorkProject[] = [
   {
-    id: 'atom', title: 'Atomic Game', cats: ['web', 'games'], date: '2026-11-20',
+    id: 'atom', title: 'Atomic Game', cats: ['web', 'games'], date: '2026-11-20', featured: true,
     tagline: 'A study game about electron configuration',
     blurb: 'Look at an atom, then work out its electron configuration, valence electrons and element. Five rounds, three difficulty levels and one quick peek at the periodic table per round.',
-    tech: ['JavaScript', 'HTML', 'CSS'], image: 'projects/atom.jpg',
+    tech: ['JavaScript', 'HTML', 'CSS'], image: 'projects/atomv1.mov',
     play: 'https://aiyayaiexe.github.io/atomicGame/',
     source: 'https://github.com/aiyayaiexe/atomicGame',
     made: 'Built with plain HTML, CSS and JavaScript. The start screen is an atom made of drifting particles. Easy mode covers the first 20 elements, medium covers half the table and hard covers all of it. Each round is worth three points, and the periodic table closes itself after ten seconds.',
   },
   {
-    id: 'nintendo', title: 'Mock Nintendo Ad', cats: ['design', '3d'], date: '2026-10-28',
+    id: 'nintendo', title: 'Mock Nintendo Ad', cats: ['design', '3d'], date: '2026-10-28', featured: true,
     tagline: 'One short digital ad',
     blurb: 'A short mock digital ad for Nintendo, made for practice with Illustrator, Blender and Photoshop.',
     tech: ['Illustrator', 'Blender', 'Photoshop'], image: 'projects/nint.jpg',
   },
   {
-    id: 'perseverance', title: 'Perseverance', cats: ['games', '3d'], date: '2026-12-15',
+    id: 'perseverance', title: 'Perseverance', cats: ['games', '3d'], date: '2026-12-15', featured: true,
     tagline: 'A climbing game about getting over it',
     blurb: 'Climb a tower of rocks and objects from my own life with nothing but a pot and a hammer. It is hard, but it can be beaten.',
     tech: ['Unity', 'Blender', 'C#', 'WebGL'], image: 'projects/pers.jpg',
@@ -62,7 +64,7 @@ export const WORKS: WorkProject[] = [
     id: 'snakefight', title: 'SnakeFight!', cats: ['games'], date: '2026-10-22',
     tagline: 'Snake, with a story',
     blurb: 'A three-level take on Snake with cutscenes between the levels, made with a team for the Parsons game jam.',
-    tech: ['Unity', 'C#', 'WebGL'],
+    tech: ['Unity', 'C#', 'WebGL'], image: 'projects/snakev1.mov',
     play: 'https://aiyayaiexe.itch.io/snakefight',
     source: 'https://github.com/aiyayaiexe/snakeGame',
     made: 'The snake starts each level longer than the last, and the third level has no food at all. The head, body, corners and tail switch sprites as you turn. The music cuts to its own death song when you lose.',
@@ -82,7 +84,7 @@ export const WORKS: WorkProject[] = [
     id: 'celestial', title: 'Celestial Planes', cats: ['games', '3d'], date: '2026-11-20',
     tagline: 'Ancient bows meet space-age pistols',
     blurb: 'A Unity game set in a green mountain valley, where an elven bow and a zero-gravity pistol each come with their own story and stats.',
-    tech: ['Unity', 'C#', 'WebGL'],
+    tech: ['Unity', 'C#', 'WebGL'], image: 'projects/planesv1.mov',
     play: 'https://aiyayaiexe.itch.io/celestial-planes',
     source: 'https://github.com/aiyayaiexe/celestialPlanes',
     about: 'My midterm for Core Lab Objects at Parsons.',
@@ -91,7 +93,7 @@ export const WORKS: WorkProject[] = [
     id: 'coincollect', title: 'Coin Collect', cats: ['games'], date: '2026-10-23',
     tagline: 'Grab every coin before time runs out',
     blurb: 'A small Unity game: roam the level, collect all the coins and beat the clock.',
-    tech: ['Unity', 'C#', 'WebGL'],
+    tech: ['Unity', 'C#', 'WebGL'], image: 'projects/coinv1.mov',
     play: 'https://aiyayaiexe.itch.io/week-8-coin-game',
     source: 'https://github.com/aiyayaiexe/coinsCollect',
     about: 'A class exercise in the basics of a game loop: movement, pickups, a score, a timer, and a way to win or lose.',
@@ -117,7 +119,7 @@ export const WORKS: WorkProject[] = [
     id: 'youtubediary', title: 'My YouTube Diary', cats: ['web'], date: '2026-10-25',
     tagline: 'Pick a day, see what I watched',
     blurb: 'Choose a date and get a random video from my real watch history that day, in a glossy blue page straight out of the 2000s.',
-    tech: ['JavaScript', 'HTML', 'CSS', 'JSON'],
+    tech: ['JavaScript', 'HTML', 'CSS', 'JSON'], image: 'projects/youtubev1.mov',
     play: 'https://aiyayaiexe.github.io/videos/',
     source: 'https://github.com/aiyayaiexe/videos',
     made: 'The page reads a file of my YouTube history from September and October, keeps the videos from the day you pick, and plays one at random.',
@@ -126,7 +128,7 @@ export const WORKS: WorkProject[] = [
     id: 'shihan', title: 'Shihan', cats: ['web', 'design'], date: '2026-09-11',
     tagline: 'A dojo wall, drawn in code',
     blurb: 'A wall of wooden name plaques for aikido shihan, or master instructors, drawn entirely with code. It fills with more names as the window gets wider.',
-    tech: ['p5.js', 'JavaScript'],
+    tech: ['p5.js', 'JavaScript'], image: 'projects/shihanp1.png',
     play: 'https://aiyayaiexe.github.io/shihan/',
     source: 'https://github.com/aiyayaiexe/shihan',
     about: 'The assignment was to recreate a memory through code. I have trained in aikido for 12 years, so I chose the nafudakake, the rack of wooden name plaques that hangs in a dojo.',
@@ -137,7 +139,7 @@ export const WORKS: WorkProject[] = [
     id: 'bullethell', title: 'Bullet Hell', cats: ['games', 'web'], date: '2026-11-16',
     tagline: 'Dodge, survive, get laughed at',
     blurb: 'A short browser game: steer the blue dot, dodge the falling red squares and last as long as you can.',
-    tech: ['p5.js', 'JavaScript'],
+    tech: ['p5.js', 'JavaScript'], image: 'projects/bulletv1.mov',
     play: 'https://aiyayaiexe.github.io/bulletHell/',
     source: 'https://github.com/aiyayaiexe/bulletHell',
     made: 'The player and the bullets are each their own class. Every bullet gets a random size, speed and starting point, and your score is how long you survive.',
@@ -146,7 +148,7 @@ export const WORKS: WorkProject[] = [
     id: 'binaryclock', title: 'Binary Clock', cats: ['web', 'design'], date: '2026-10-02',
     tagline: 'The time, hidden in ones and zeros',
     blurb: 'A screen of green ones and zeros that reshuffles every second. The time shows up as the dark gap in the middle.',
-    tech: ['p5.js', 'JavaScript'],
+    tech: ['p5.js', 'JavaScript'], image: 'projects/binaryv1.mov',
     play: 'https://aiyayaiexe.github.io/binaryClock/',
     source: 'https://github.com/aiyayaiexe/binaryClock',
     made: 'The time is drawn on a hidden canvas. Each digit in the grid checks that canvas and turns black if it sits on top of a number.',
@@ -155,7 +157,7 @@ export const WORKS: WorkProject[] = [
     id: 'barclock', title: 'Bar Clock', cats: ['web', 'design'], date: '2026-09-28',
     tagline: 'A clock with no numbers',
     blurb: 'Three bars stand for the hour, minute and second. Each one grows as time passes, then starts over.',
-    tech: ['p5.js', 'JavaScript'],
+    tech: ['p5.js', 'JavaScript'], image: 'projects/barv1.mov',
     play: 'https://aiyayaiexe.github.io/barClock/',
     source: 'https://github.com/aiyayaiexe/barClock',
   },
@@ -163,7 +165,7 @@ export const WORKS: WorkProject[] = [
     id: 'cmy', title: 'CMY', cats: ['web', 'design'], date: '2026-10-19',
     tagline: 'Three colors, always mixing',
     blurb: 'See-through cyan, magenta and yellow circles spin in and out of each other, leaving soft trails and new colors where they overlap.',
-    tech: ['p5.js', 'JavaScript'],
+    tech: ['p5.js', 'JavaScript'], image: 'projects/cmyv1.mov',
     play: 'https://aiyayaiexe.github.io/cmy/',
     source: 'https://github.com/aiyayaiexe/cmy',
   },
@@ -171,7 +173,7 @@ export const WORKS: WorkProject[] = [
     id: 'opticalillusion', title: 'Optical Illusion', cats: ['web', 'design'], date: '2026-10-19',
     tagline: 'Stare at the red dot',
     blurb: 'Black and white diamonds nested around one red square. The image is still, but it may not look that way.',
-    tech: ['p5.js', 'JavaScript'],
+    tech: ['p5.js', 'JavaScript'], image: 'projects/optp1.png',
     play: 'https://aiyayaiexe.github.io/opticalIllusion/',
     source: 'https://github.com/aiyayaiexe/opticalIllusion',
   },
@@ -179,11 +181,18 @@ export const WORKS: WorkProject[] = [
     id: '8ball', title: '8 Ball', cats: ['web', 'design'], date: '2026-11-22',
     tagline: 'Five pool balls, one function',
     blurb: 'A row of pool balls drawn in code. One reusable function draws every ball from a list of colors and numbers.',
-    tech: ['p5.js', 'JavaScript'],
+    tech: ['p5.js', 'JavaScript'], image: 'projects/8ballp1.png',
     play: 'https://aiyayaiexe.github.io/8Ball/',
     source: 'https://github.com/aiyayaiexe/8Ball',
   },
 ]
+
+// the ones on the main page, in the same order as the list above
+export const FEATURED = WORKS.filter((w) => w.featured).slice(0, 3)
+
+// is this file a video? (goes by the end of its name)
+export const isVideo = (file: string) => /\.(mp4|mov|webm)$/i.test(file)
+
 
 
 // ---------- colours ----------
