@@ -791,7 +791,7 @@ function WorkLinks({ project, withOpen = true, size = 'text-[16px]' }: { project
     <p className={`${fwMono} ${size} flex flex-wrap gap-7`}>
       {withOpen && <a href="#" data-open={project.id} className="py-1 text-[var(--fw-pink)] hover:underline">open ↗</a>}
       {project.play && <a href={project.play} target="_blank" rel="noopener" className="py-1 hover:underline">play</a>}
-      {project.source && <a href={project.source} target="_blank" rel="noopener" className="py-1 hover:underline">source</a>}
+      {project.source && <a href={project.source} target="_blank" rel="noopener" className="py-1 hover:underline">{project.source.includes('github.com') ? 'github' : 'source'}</a>}
     </p>
   )
 }
