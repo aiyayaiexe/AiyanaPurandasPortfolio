@@ -172,7 +172,18 @@ export function createDisplay(canvas: HTMLCanvasElement) {
     return [px[0], px[1], px[2]]
   }
 
-  return { scene, view, toWorld, render, sample, dispose }
+  // the colours along one whole row of the screen (y in pixels), read in one go.
+  // colour at x is row[i], row[i + 1], row[i + 2] with i = rowIndex(x)
+  let row = new Uint8Array(4)
+  function sampleRow(y: number) {
+    const pr = renderer.getPixelRatio()
+    if (row.length !== picture.width * 4) row = new Uint8Array(picture.width * 4)
+    const sy = clamp(Math.floor((innerHeight - y) * pr), 0, picture.height - 1)
+    renderer.readRenderTargetPixels(picture, 0, sy, picture.width, 1, row)
+    return { row, rowIndex: (x: number) => clamp(Math.floor(x * pr), 0, picture.width - 1) * 4 }
+  }
+
+  return { scene, view, toWorld, render, sample, sampleRow, dispose }
   // Hand back the pieces the effects need. Everything else stays private inside createDisplay.
 }
 
@@ -321,6 +332,7 @@ export function createEngine(canvas: HTMLCanvasElement, projects: CardProject[])
       stage.render(f.time, f.vel, f.colors, f.mouseX, f.mouseY) // …then draw it all
     },
     sample: stage.sample, // what colour is on screen at a spot (for the crosshair and the header)
+    sampleRow: stage.sampleRow, // the colours along a whole row of the screen (for the header and the bottom text)
     dispose() {
     // Cleanup, called from App.tsx's cleanup.
       removeEventListener('resize', relayout)

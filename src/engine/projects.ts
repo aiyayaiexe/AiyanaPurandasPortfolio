@@ -34,7 +34,13 @@ function drawCard(cv: HTMLCanvasElement, pr: CardProject, i: number, img: Pictur
     const iw = img instanceof HTMLVideoElement ? img.videoWidth : img.width
     const ih = img instanceof HTMLVideoElement ? img.videoHeight : img.height
     const s = Math.max(w / iw, h / ih)
+    // a quick blur as a video loops back to the start, so the jump doesn't look like a glitch
+    if (img instanceof HTMLVideoElement && img.duration) {
+      const edge = Math.min(img.currentTime, img.duration - img.currentTime) // seconds from the start or end
+      if (edge < 0.35) x.filter = `blur(${(1 - edge / 0.35) * 14}px)`
+    }
     x.drawImage(img, (w - iw * s) / 2, (h - ih * s) / 2, iw * s, ih * s)
+    x.filter = 'none'
     // draw it centred
   } else { // placeholder until the photo loads
     const g = x.createLinearGradient(0, 0, w * 0.4, h) // a diagonal gradient
@@ -192,7 +198,8 @@ export class Cards {
       const off = i - q // 0 = current card, 1 = next, -1 = previous
       mesh.scale.set(s, s, s) // make it card size
 
-      mesh.position.set(view.W * 0.14 + off * 0.25, -off * s * 0.82, -Math.abs(off) * 1.2)
+      mesh.position.set(view.W * 0.14 + off * 0.25, -off * s * 1.1, -Math.abs(off) * 1.6)
+      // the next/previous cards sit further away, so they don't cover the one you're on
      
       mesh.rotation.set(off * 0.42, -0.08 + off * 0.05, off * 0.07 - vel * 2)
       // tilt cards that aren't current, and twist slightly with scroll speed (vel)

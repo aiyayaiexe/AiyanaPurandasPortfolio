@@ -209,6 +209,7 @@ function useTimeline(){
     // the crosshair's and header's colours, eased toward a shade of what's under them
     let frameCount = 0
     const cursorInk = [255, 255, 255], cursorHalo = [0, 0, 0], navInk = [34, 40, 73]
+    const nameInk = [34, 40, 73], footInk = [34, 40, 73], hintInk = [34, 40, 73]
 
 
     //movement
@@ -343,14 +344,30 @@ function useTimeline(){
       // so they're always easy to see. Checked every 6th frame (reading the screen is a little slow), and eased so it doesn't flicker
       if (++frameCount % 6 === 0) {
         const under = engine.sample(mouse.x, mouse.y)
-        const top = [engine.sample(60, 27), engine.sample(innerWidth / 2, 27), engine.sample(innerWidth - 120, 27)]
-        const topAvg = [0, 1, 2].map((c) => (top[0][c] + top[1][c] + top[2][c]) / 3)
+        // the average colour along part of a row: from x0 to x1, checking every 12px
+        const across = (r: ReturnType<typeof engine.sampleRow>, x0: number, x1: number) => {
+          const sum = [0, 0, 0]; let count = 0
+          for (let x = Math.max(0, x0); x <= Math.min(innerWidth - 1, x1); x += 12) {
+            const i = r.rowIndex(x); sum[0] += r.row[i]; sum[1] += r.row[i + 1]; sum[2] += r.row[i + 2]; count++
+          }
+          return sum.map((v) => v / Math.max(count, 1))
+        }
+        const top = engine.sampleRow(27) // the header's row
+        const nameBg = across(top, 30, 260) // behind "AIYANA PURANDA" (left)
+        const navBg = across(top, innerWidth - 380, innerWidth - 30) // behind the nav links (right)
+        const bottom = engine.sampleRow(innerHeight - 24) // the bottom text's row
+        const footBg = across(bottom, innerWidth - 200, innerWidth - 30) // behind the x/y and time
+        const hintBg = across(bottom, innerWidth / 2 - 50, innerWidth / 2 + 50) // behind "scroll ↓"
         const ease = (from: number[], to: number[]) => from.forEach((v, c) => { from[c] = v + (to[c] - v) * 0.5 })
-        ease(cursorInk, standOut(under)); ease(cursorHalo, under); ease(navInk, standOut(topAvg))
+        ease(cursorInk, standOut(under)); ease(cursorHalo, under)
+        ease(nameInk, standOut(nameBg)); ease(navInk, standOut(navBg)); ease(footInk, standOut(footBg)); ease(hintInk, standOut(hintBg))
         const root = document.documentElement.style
         root.setProperty('--cursor-ink', rgb(cursorInk))
         root.setProperty('--cursor-halo', rgb(cursorHalo))
+        root.setProperty('--name-ink', rgb(nameInk))
         root.setProperty('--nav-ink', rgb(navInk))
+        root.setProperty('--foot-ink', rgb(footInk))
+        root.setProperty('--hint-ink', rgb(hintInk))
       }      // sections
 
       //for everywhere
@@ -454,7 +471,7 @@ function Header() {
   return (
     // the header's colour follows what's behind it (--nav-ink, set every few frames in useTimeline)
     <header className="fixed inset-x-0 top-0 z-20 flex items-center justify-between px-pad py-[18px] text-[var(--nav-ink)]">
-    <a href="#" data-go="0" className="font-mono text-[12px] font-medium uppercase tracking-[.2em]">
+    <a href="#" data-go="0" className="font-mono text-[12px] font-medium uppercase tracking-[.2em] text-[var(--name-ink)]">
       Aiyana Puranda
     </a>
       <nav aria-label="Sections" className="caps flex gap-[22px] text-[11px] max-md:gap-3">
@@ -478,10 +495,10 @@ function Techy() {
   }, [])
   return (
     <div aria-hidden className="caps pointer-events-none fixed inset-0 z-[15] text-[11px]">
-      <span data-readout className="absolute bottom-[18px] right-pad text-right leading-[1.7]">
+      <span data-readout className="absolute bottom-[18px] right-pad text-right leading-[1.7] text-[var(--foot-ink)]">
         <span data-coords>x 0000 · y 0000</span><br />{time} local
       </span>
-      <span data-hint className="absolute bottom-[22px] left-1/2 -translate-x-1/2 transition-opacity duration-700">
+      <span data-hint className="absolute bottom-[22px] left-1/2 -translate-x-1/2 text-[var(--hint-ink)] transition-opacity duration-700">
         scroll ↓
       </span>
     </div>
@@ -519,7 +536,7 @@ function Works() {
       <h2 className="mb-3.5 text-[clamp(26px,2.4vw,38px)] font-normal uppercase tracking-[-.02em]">Selected work</h2>
       <ol className="mono-label flex max-w-[360px] flex-col gap-1.5">
         {FEATURED.map((pr, i) => (
-          <li key={pr.id} data-work-item className="group">
+          <li key={pr.id} data-work-item className="group transition-transform duration-500 data-[active=true]:translate-x-4">
             <button type="button" data-go={i + 1} className="flex min-h-11 items-center gap-4 text-left opacity-55 transition-opacity group-data-[active=true]:opacity-100">
               <span className="opacity-70">[0{i + 1}]</span>
               <span>{pr.title}</span>
@@ -799,7 +816,7 @@ function Clip({ src, label, onError, className = '' }: { src: string; label: str
       else v.pause()
     }
     const io = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; sync() },
-      { root: layer, rootMargin: '300px' }) // 300px early, so it's already going when you scroll to it
+      { root: layer, threshold: 0.2 }) // plays once a fifth of it is on screen, pauses when it scrolls away
     const mo = new MutationObserver(sync) // that page or section opened or closed
     io.observe(v)
     mo.observe(layer, { attributeFilter: ['data-live'] })
@@ -809,7 +826,14 @@ function Clip({ src, label, onError, className = '' }: { src: string; label: str
     <video ref={ref} src={src} aria-label={label || undefined} aria-hidden={!label} onError={onError}
       // a tiny skip makes the browser get the first frame ready, even before you scroll to it
       onLoadedData={(e) => { if (!still) e.currentTarget.currentTime = 0.01 }}
-      onSeeked={(e) => grab(e.currentTarget)} onTimeUpdate={(e) => grab(e.currentTarget)}
+      onSeeked={(e) => grab(e.currentTarget)}
+      onTimeUpdate={(e) => {
+        const v = e.currentTarget
+        grab(v)
+        // a quick blur as it loops back to the start, so the jump doesn't look like a glitch
+        const edge = Math.min(v.currentTime, v.duration - v.currentTime)
+        v.style.filter = edge < 0.35 ? 'blur(8px)' : ''
+      }}
       muted loop playsInline preload="metadata"
       style={{ opacity: still ? 1 : 0, backgroundImage: still ? `url("${still}")` : undefined }}
       className={`size-full bg-cover bg-center object-cover transition-[opacity,filter] duration-400 ${className}`} />
