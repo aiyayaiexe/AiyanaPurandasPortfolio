@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { clamp, smooth, win } from './setup'
 import type { Stage } from './setup'
-import { isVideo } from './fullWorks'
+import { isVideo, blurOnLoop } from './fullWorks'
 export type CardProject = { title: string; tags: string; year: string; image: string }
 // what a card needs from each project in App
 
@@ -35,7 +35,7 @@ function drawCard(cv: HTMLCanvasElement, pr: CardProject, i: number, img: Pictur
     const ih = img instanceof HTMLVideoElement ? img.videoHeight : img.height
     const s = Math.max(w / iw, h / ih)
     // a quick blur as a video loops back to the start, so the jump doesn't look like a glitch
-    if (img instanceof HTMLVideoElement && img.duration) {
+    if (img instanceof HTMLVideoElement && img.duration && blurOnLoop(img.src)) {
       const edge = Math.min(img.currentTime, img.duration - img.currentTime) // seconds from the start or end
       if (edge < 0.35) x.filter = `blur(${(1 - edge / 0.35) * 14}px)`
     }
@@ -198,7 +198,7 @@ export class Cards {
       const off = i - q // 0 = current card, 1 = next, -1 = previous
       mesh.scale.set(s, s, s) // make it card size
 
-      mesh.position.set(view.W * 0.14 + off * 0.25, -off * s * 1.1, -Math.abs(off) * 1.6)
+      mesh.position.set(view.W * 0.14 + off * 0.25, -off * s * 0.95, -Math.abs(off) * 1.4)
       // the next/previous cards sit further away, so they don't cover the one you're on
      
       mesh.rotation.set(off * 0.42, -0.08 + off * 0.05, off * 0.07 - vel * 2)

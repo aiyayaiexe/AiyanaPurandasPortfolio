@@ -193,6 +193,9 @@ export const FEATURED = WORKS.filter((w) => w.featured).slice(0, 3)
 // is this file a video? (goes by the end of its name)
 export const isVideo = (file: string) => /\.(mp4|mov|webm)$/i.test(file)
 
+// does this video get a quick blur as it loops back to the start? (only the Nintendo ad's)
+export const blurOnLoop = (file: string) => /3dsv1\.mp4$/i.test(file)
+
 
 
 // ---------- colours ----------

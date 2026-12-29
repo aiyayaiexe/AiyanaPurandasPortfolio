@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { createEngine, clamp, win } from "./engine/setup"
-import { bannerDots, BANNER_PAD, CATEGORIES, WORKS, FEATURED, isVideo, FULL_COLORS } from "./engine/fullWorks"
+import { bannerDots, BANNER_PAD, CATEGORIES, WORKS, FEATURED, isVideo, blurOnLoop, FULL_COLORS } from "./engine/fullWorks"
 import type { Category, WorkProject } from "./engine/fullWorks"
 
 const pages = [0,1,2,3,4.5,6,7.5]
@@ -816,7 +816,9 @@ function Clip({ src, label, onError, className = '' }: { src: string; label: str
       else v.pause()
     }
     const io = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; sync() },
-      { root: layer, threshold: 0.2 }) // plays once a fifth of it is on screen, pauses when it scrolls away
+      { root: layer, rootMargin: '-40% 0px -40% 0px' })
+      // only counts as "on screen" while it crosses the middle 20% of the screen, so just the one
+      // you're looking at plays (or the middle row in grid view) and the rest pause
     const mo = new MutationObserver(sync) // that page or section opened or closed
     io.observe(v)
     mo.observe(layer, { attributeFilter: ['data-live'] })
@@ -830,7 +832,8 @@ function Clip({ src, label, onError, className = '' }: { src: string; label: str
       onTimeUpdate={(e) => {
         const v = e.currentTarget
         grab(v)
-        // a quick blur as it loops back to the start, so the jump doesn't look like a glitch
+        // a quick blur as it loops back to the start, so the jump doesn't look like a glitch (Nintendo ad only)
+        if (!blurOnLoop(src)) return
         const edge = Math.min(v.currentTime, v.duration - v.currentTime)
         v.style.filter = edge < 0.35 ? 'blur(8px)' : ''
       }}
