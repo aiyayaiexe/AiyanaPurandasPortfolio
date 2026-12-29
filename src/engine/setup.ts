@@ -163,7 +163,16 @@ export function createDisplay(canvas: HTMLCanvasElement) {
     renderer.dispose()
   }
 
-  return { scene, view, toWorld, render, dispose }
+  // the colour of the drawn picture (background, dots and cards) at a spot on screen, in pixels
+  const px = new Uint8Array(4)
+  function sample(x: number, y: number): [number, number, number] {
+    const pr = renderer.getPixelRatio()
+    const sx = clamp(Math.floor(x * pr), 0, picture.width - 1), sy = clamp(Math.floor((innerHeight - y) * pr), 0, picture.height - 1)
+    renderer.readRenderTargetPixels(picture, sx, sy, 1, 1, px) // the graphics card counts up from the bottom, so flip y
+    return [px[0], px[1], px[2]]
+  }
+
+  return { scene, view, toWorld, render, sample, dispose }
   // Hand back the pieces the effects need. Everything else stays private inside createDisplay.
 }
 
@@ -311,6 +320,7 @@ export function createEngine(canvas: HTMLCanvasElement, projects: CardProject[])
       })
       stage.render(f.time, f.vel, f.colors, f.mouseX, f.mouseY) // …then draw it all
     },
+    sample: stage.sample, // what colour is on screen at a spot (for the crosshair and the header)
     dispose() {
     // Cleanup, called from App.tsx's cleanup.
       removeEventListener('resize', relayout)

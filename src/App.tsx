@@ -180,6 +180,13 @@ function paletteAt(p: number): palette {
 const mixPalette = (a: palette, b: palette, t: number): palette =>
   ({ bg: mix(a.bg, b.bg, t), c1: mix(a.c1, b.c1, t), c2: mix(a.c2, b.c2, t), c3: mix(a.c3, b.c3, t), text: mix(a.text, b.text, t) })
 
+// a colour that stands out on top of rgb: a darker shade of it on light colours, a lighter shade on dark ones
+const standOut = ([r, g, b]: number[]) => {
+  const light = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.5
+  return light ? [r * 0.3, g * 0.3, b * 0.3] : [r + (255 - r) * 0.8, g + (255 - g) * 0.8, b + (255 - b) * 0.8]
+}
+const rgb = (c: number[]) => `rgb(${c.map(Math.round).join(', ')})`
+
 //run on each element that matches
 const each = (selector: string, fn: (el: HTMLElement, i: number) => void) => document.querySelectorAll<HTMLElement>(selector).forEach(fn)
 
@@ -199,6 +206,9 @@ function useTimeline(){
     // full works page: on or off (nothing in the address bar), and how far it has faded in (0–1)
     let fullOn = false
     let fullAmt = 0
+    // the crosshair's and header's colours, eased toward a shade of what's under them
+    let frameCount = 0
+    const cursorInk = [255, 255, 255], cursorHalo = [0, 0, 0], navInk = [34, 40, 73]
 
 
     //movement
@@ -327,7 +337,21 @@ function useTimeline(){
       //takes the list and puts it onto the page itself
       Object.entries(vars).forEach(([name, value]) => document.documentElement.style.setProperty(name, value))
       //from engine
-      engine.update({ p, vel, time: now / 1000, dt, colors: pal, full: fullAmt, fullScroll: fullPage?.scrollTop ?? 0, mouseX: mouse.x, mouseY: mouse.y })      // sections
+      engine.update({ p, vel, time: now / 1000, dt, colors: pal, full: fullAmt, fullScroll: fullPage?.scrollTop ?? 0, mouseX: mouse.x, mouseY: mouse.y })
+
+      // the crosshair and the header take a darker or lighter shade of whatever colour is under them,
+      // so they're always easy to see. Checked every 6th frame (reading the screen is a little slow), and eased so it doesn't flicker
+      if (++frameCount % 6 === 0) {
+        const under = engine.sample(mouse.x, mouse.y)
+        const top = [engine.sample(60, 27), engine.sample(innerWidth / 2, 27), engine.sample(innerWidth - 120, 27)]
+        const topAvg = [0, 1, 2].map((c) => (top[0][c] + top[1][c] + top[2][c]) / 3)
+        const ease = (from: number[], to: number[]) => from.forEach((v, c) => { from[c] = v + (to[c] - v) * 0.5 })
+        ease(cursorInk, standOut(under)); ease(cursorHalo, under); ease(navInk, standOut(topAvg))
+        const root = document.documentElement.style
+        root.setProperty('--cursor-ink', rgb(cursorInk))
+        root.setProperty('--cursor-halo', rgb(cursorHalo))
+        root.setProperty('--nav-ink', rgb(navInk))
+      }      // sections
 
       //for everywhere
       each('[data-scene]', (el) => {
@@ -428,7 +452,8 @@ function Background() {
 
 function Header() {
   return (
-    <header className="fixed inset-x-0 top-0 z-20 flex items-center justify-between px-pad py-[18px]">
+    // the header's colour follows what's behind it (--nav-ink, set every few frames in useTimeline)
+    <header className="fixed inset-x-0 top-0 z-20 flex items-center justify-between px-pad py-[18px] text-[var(--nav-ink)]">
     <a href="#" data-go="0" className="font-mono text-[12px] font-medium uppercase tracking-[.2em]">
       Aiyana Puranda
     </a>
@@ -486,16 +511,6 @@ function Front() {
   )
 }
 
-// the small picture or video in the Selected work list (an empty box if there isn't one, or it doesn't load)
-function Thumb({ path }: { path?: string }) {
-  const [broken, setBroken] = useState(false)
-  const look = 'grayscale-[.6] transition-[opacity,filter] duration-400 group-data-[active=true]:grayscale-0'
-  if (!path || broken) return null
-  return isVideo(path)
-    ? <Clip src={file(path)} label="" onError={() => setBroken(true)} className={look} />
-    : <img src={file(path)} alt="" onError={() => setBroken(true)} className={`size-full object-cover ${look}`} />
-}
-
 function Works() {
   return (
     <Scene from={0.75} to={3.25} className="flex flex-col justify-center max-md:justify-end max-md:pb-[90px]">
@@ -506,13 +521,10 @@ function Works() {
         {FEATURED.map((pr, i) => (
           <li key={pr.id} data-work-item className="group">
             <button type="button" data-go={i + 1} className="flex min-h-11 items-center gap-4 text-left opacity-55 transition-opacity group-data-[active=true]:opacity-100">
-              <span className="block h-[35px] w-14 shrink-0 overflow-hidden border border-current bg-white/20 transition-all duration-400 group-data-[active=true]:h-[52px] group-data-[active=true]:w-[84px]">
-                <Thumb path={pr.image} />
-              </span>
               <span className="opacity-70">[0{i + 1}]</span>
               <span>{pr.title}</span>
             </button>
-            <p className="mb-2 ml-[100px] max-h-0 overflow-hidden normal-case leading-normal tracking-[.02em] transition-[max-height,margin] duration-500 group-data-[active=true]:mt-2 group-data-[active=true]:max-h-[90px] max-md:hidden max-md:group-data-[active=true]:block">
+            <p className="mb-2 ml-12 max-h-0 overflow-hidden normal-case leading-normal tracking-[.02em] transition-[max-height,margin] duration-500 group-data-[active=true]:mt-2 group-data-[active=true]:max-h-[90px] max-md:hidden max-md:group-data-[active=true]:block">
               {pr.tagline}
               {/* data-go opens the full works page, data-open picks the project */}
               <a href="#" data-go="full" data-open={pr.id} className="mt-1 block w-fit border-b border-current uppercase tracking-[.12em]">open ↗</a>
@@ -676,10 +688,11 @@ function Contact() {
 
 function Cursor() {
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-30 mix-blend-difference [@media(hover:none)]:hidden">
+    // a darker or lighter shade of what's under it (--cursor-ink), with a soft edge in that colour (--cursor-halo)
+    <div aria-hidden className="pointer-events-none fixed inset-0 z-30 [@media(hover:none)]:hidden [filter:drop-shadow(0_0_1px_var(--cursor-halo))]">
       <i
         data-cursor
-        className="absolute left-0 top-0 before:absolute before:-left-[7px] before:top-0 before:h-px before:w-3.5 before:bg-white before:content-[''] after:absolute after:-top-[7px] after:left-0 after:h-3.5 after:w-px after:bg-white after:content-['']"
+        className="absolute left-0 top-0 before:absolute before:-left-[7px] before:top-0 before:h-px before:w-3.5 before:bg-[var(--cursor-ink)] before:content-[''] after:absolute after:-top-[7px] after:left-0 after:h-3.5 after:w-px after:bg-[var(--cursor-ink)] after:content-['']"
       />
     </div>
   )
