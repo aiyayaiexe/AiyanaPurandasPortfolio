@@ -186,6 +186,11 @@ const standOut = ([r, g, b]: number[]) => {
   const light = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.5
   return light ? [r * 0.3, g * 0.3, b * 0.3] : [r + (255 - r) * 0.8, g + (255 - g) * 0.8, b + (255 - b) * 0.8]
 }
+// the opposite of standOut: a lighter shade on light colours, a darker one on dark ones (for the header's glow)
+const glow = ([r, g, b]: number[]) => {
+  const light = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.5
+  return light ? [r + (255 - r) * 0.7, g + (255 - g) * 0.7, b + (255 - b) * 0.7] : [r * 0.25, g * 0.25, b * 0.25]
+}
 const rgb = (c: number[]) => `rgb(${c.map(Math.round).join(', ')})`
 
 //run on each element that matches
@@ -209,8 +214,11 @@ function useTimeline(){
     let fullAmt = 0
     // the crosshair's and header's colours, eased toward a shade of what's under them
     let frameCount = 0
-    const cursorInk = [255, 255, 255], cursorHalo = [0, 0, 0], navInk = [34, 40, 73]
-    const nameInk = [34, 40, 73], hintInk = [34, 40, 73]
+    const hintInk = [34, 40, 73]
+    // each header word (data-ink) and each arm of the crosshair keeps its own colour, so every part
+    // is readable over whatever is right behind it, even when the background changes partway across
+    const inks = new Map<string | Element, number[]>()
+    const inkOf = (key: string | Element, start: number[]) => inks.get(key) ?? inks.set(key, [...start]).get(key)!
 
 
     //movement
@@ -343,7 +351,6 @@ function useTimeline(){
       // the crosshair and the header take a darker or lighter shade of whatever colour is under them,
       // so they're always easy to see. Checked every 6th frame (reading the screen is a little slow), and eased so it doesn't flicker
       if (++frameCount % 6 === 0) {
-        const under = engine.sample(mouse.x, mouse.y)
         // the average colour along part of a row: from x0 to x1, checking every 12px
         const across = (r: ReturnType<typeof engine.sampleRow>, x0: number, x1: number) => {
           const sum = [0, 0, 0]; let count = 0
@@ -352,19 +359,34 @@ function useTimeline(){
           }
           return sum.map((v) => v / Math.max(count, 1))
         }
-        const top = engine.sampleRow(27) // the header's row
-        const nameBg = across(top, 30, 260) // behind "AIYANA PURANDA" (left)
-        const navBg = across(top, innerWidth - 380, innerWidth - 30) // behind the nav links (right)
         const bottom = engine.sampleRow(innerHeight - 24) // the bottom text's row
         const hintBg = across(bottom, innerWidth / 2 - 50, innerWidth / 2 + 50) // behind "scroll ↓"
         const ease = (from: number[], to: number[]) => from.forEach((v, c) => { from[c] = v + (to[c] - v) * 0.5 })
-        ease(cursorInk, standOut(under)); ease(cursorHalo, under)
-        ease(nameInk, standOut(nameBg)); ease(navInk, standOut(navBg)); ease(hintInk, standOut(hintBg))
+        ease(hintInk, standOut(hintBg))
         const root = document.documentElement.style
-        root.setProperty('--cursor-ink', rgb(cursorInk))
-        root.setProperty('--cursor-halo', rgb(cursorHalo))
-        root.setProperty('--name-ink', rgb(nameInk))
-        root.setProperty('--nav-ink', rgb(navInk))
+        // header: every word is checked on its own, against the colour right behind it
+        const rows = new Map<number, ReturnType<typeof engine.sampleRow>>() // one screen read per row
+        each('[data-ink]', (el) => {
+          const r = el.getBoundingClientRect()
+          if (!r.width) return // hidden (like the closed Work menu)
+          const y = Math.round(r.top + r.height / 2)
+          const row = rows.get(y) ?? rows.set(y, engine.sampleRow(y)).get(y)!
+          const bg = across(row, r.left, r.right)
+          const ink = inkOf(el, [34, 40, 73]), halo = inkOf(el.dataset.go + 'halo' + el.textContent, [255, 255, 255])
+          ease(ink, standOut(bg)); ease(halo, glow(bg))
+          el.style.color = rgb(ink)
+          // a soft glow behind the letters in the opposite shade, so it still reads where the
+          // background is mixed (like over the breaking-up cards)
+          el.style.textShadow = `0 0 1px ${rgb(halo)}, 0 0 3px ${rgb(halo)}, 0 0 7px ${rgb(halo)}`
+        })
+        // crosshair: each of its four arms takes a shade of what's under that arm
+        for (const [arm, dx, dy] of [['l', -4, 0], ['r', 4, 0], ['u', 0, -4], ['d', 0, 4]] as const) {
+          const under = engine.sample(mouse.x + dx, mouse.y + dy)
+          const ink = inkOf(arm, [255, 255, 255]), halo = inkOf(arm + 'halo', [0, 0, 0])
+          ease(ink, standOut(under)); ease(halo, under)
+          root.setProperty(`--arm-${arm}`, rgb(ink))
+          root.setProperty(`--halo-${arm}`, rgb(halo))
+        }
         root.setProperty('--hint-ink', rgb(hintInk))
       }      // sections
 
@@ -464,16 +486,16 @@ function Background() {
 
 function Header() {
   return (
-    // the header's colour follows what's behind it (--nav-ink, set every few frames in useTimeline)
-    <header className="fixed inset-x-0 top-0 z-20 flex items-center justify-between px-pad py-[18px] text-[var(--nav-ink)]">
-    <a href="#" data-go="0" className="font-mono text-[12px] font-medium uppercase tracking-[.2em] text-[var(--name-ink)]">
+    // every word marked data-ink gets its own colour from what's right behind it (set every few frames in useTimeline)
+    <header className="fixed inset-x-0 top-0 z-20 flex items-center justify-between px-pad py-[18px] text-[rgb(34,40,73)]">
+    <a href="#" data-go="0" data-ink className="font-mono text-[12px] font-medium uppercase tracking-[.2em]">
       Aiyana Puranda
     </a>
       <nav aria-label="Sections" className="caps flex gap-[22px] text-[11px] max-md:gap-3">
         <WorkMenu />
-        <a href="#" data-go="6.5" className={navLink}>Resume</a>
-        <a href="#" data-go="8" className={`${navLink} max-md:hidden`}>Skills</a>
-        <a href="#" data-go="9.5" className={navLink}>Contact</a>
+        <a href="#" data-go="6.5" data-ink className={navLink}>Resume</a>
+        <a href="#" data-go="8" data-ink className={`${navLink} max-md:hidden`}>Skills</a>
+        <a href="#" data-go="9.5" data-ink className={navLink}>Contact</a>
       </nav>
     </header>
   )
@@ -601,7 +623,7 @@ function Resume() {
   return (
     <Scene from={6.25} to={6.75} className="grid grid-cols-[max(300px,32%)_minmax(0,1fr)] gap-x-[4%] pb-[60px] pt-24 max-md:grid-cols-1 max-md:grid-rows-[auto_1fr] max-md:gap-2.5 max-md:pt-20">
       {/* left column */}
-      <div className="flex flex-col gap-3.5 self-start max-md:gap-1.5">
+      <div className="flex flex-col gap-3.5 self-center max-md:gap-1.5">
         <h2 className="text-[clamp(36px,3.6vw,56px)] font-light leading-none tracking-[-.035em] max-md:text-[34px]">Resume</h2>
         <p className="max-w-[340px] text-[15px] leading-[1.6] opacity-85 max-md:hidden"> Majoring in: Design & Technology · Mechanical Engineering · Pre-Med </p>
         <nav aria-label="Resume sections" className="mt-[18px] flex flex-col gap-0.5 max-md:hidden">
@@ -703,13 +725,16 @@ function Contact() {
 }
 
 function Cursor() {
+  // four arms, each its own shade of what's under it (--arm-l/r/u/d), with a soft edge in that colour (--halo-…)
+  const arm = 'absolute block'
   return (
-    // a darker or lighter shade of what's under it (--cursor-ink), with a soft edge in that colour (--cursor-halo)
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-30 [@media(hover:none)]:hidden [filter:drop-shadow(0_0_1px_var(--cursor-halo))]">
-      <i
-        data-cursor
-        className="absolute left-0 top-0 before:absolute before:-left-[7px] before:top-0 before:h-px before:w-3.5 before:bg-[var(--cursor-ink)] before:content-[''] after:absolute after:-top-[7px] after:left-0 after:h-3.5 after:w-px after:bg-[var(--cursor-ink)] after:content-['']"
-      />
+    <div aria-hidden className="pointer-events-none fixed inset-0 z-30 [@media(hover:none)]:hidden">
+      <i data-cursor className="absolute left-0 top-0">
+        <b className={`${arm} -left-[7px] top-0 h-px w-[7px] bg-[var(--arm-l)] [filter:drop-shadow(0_0_1px_var(--halo-l))]`} />
+        <b className={`${arm} left-0 top-0 h-px w-[7px] bg-[var(--arm-r)] [filter:drop-shadow(0_0_1px_var(--halo-r))]`} />
+        <b className={`${arm} -top-[7px] left-0 h-[7px] w-px bg-[var(--arm-u)] [filter:drop-shadow(0_0_1px_var(--halo-u))]`} />
+        <b className={`${arm} left-0 top-0 h-[7px] w-px bg-[var(--arm-d)] [filter:drop-shadow(0_0_1px_var(--halo-d))]`} />
+      </i>
     </div>
   )
 }
@@ -722,14 +747,14 @@ function WorkMenu() {
   const item = `${navLink} block whitespace-nowrap`
   return (
     <div className="group relative">
-      <button type="button" className={`${navLink} inline-flex items-center gap-1.5 uppercase`}>
+      <button type="button" data-ink className={`${navLink} inline-flex items-center gap-1.5 uppercase`}>
         Work
         {/* points right, turns to point down when you hover or tab into the menu */}
         <span aria-hidden className="inline-block -rotate-90 text-[15px] leading-none transition-transform duration-300 group-focus-within:rotate-0 group-hover:rotate-0">▾</span>
       </button>
       <div className="absolute left-0 top-full hidden flex-col gap-1.5 pt-2 group-focus-within:flex group-hover:flex">
-        <a href="#" data-go="1" className={item}>selected</a>
-        <a href="#" data-go="full" data-open="list" className={item}>full</a>
+        <a href="#" data-go="1" data-ink className={item}>selected</a>
+        <a href="#" data-go="full" data-open="list" data-ink className={item}>full</a>
       </div>
     </div>
   )
