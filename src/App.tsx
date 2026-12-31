@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import { createEngine, clamp, win } from "./engine/setup"
 import { bannerDots, BANNER_PAD, CATEGORIES, WORKS, FEATURED, isVideo, blurOnLoop, FULL_COLORS } from "./engine/fullWorks"
 import type { Category, WorkProject } from "./engine/fullWorks"
+import { cardBox } from "./engine/projects"
 
 const pages = [0,1,2,3,4,5,6.5,8,9.5] // start, 5 selected projects, resume, skills, contact
 const maxP = pages[pages.length -1]
@@ -513,10 +514,18 @@ function Front() {
 }
 
 function Works() {
-  // laid out the same way as the resume page's left column: big title, a short line, a menu with lines, then a button
+  // laid out the same way as the resume page's left column: big title, a short line, a menu with lines, then a button.
+  // On wide screens the title starts level with the top of the card (cardBox in engine/projects.ts)
+  const [drop, setDrop] = useState(0)
+  useEffect(() => {
+    const fit = () => setDrop(innerWidth >= 768 ? cardBox(innerWidth, innerHeight).top - 96 : 0)
+    fit()
+    addEventListener('resize', fit)
+    return () => removeEventListener('resize', fit)
+  }, [])
   return (
-    <Scene from={0.75} to={5.25} className="flex flex-col justify-center pb-[60px] pt-24 max-md:justify-end max-md:pb-[90px]">
-      <div className="flex flex-col gap-3.5 self-start pl-[clamp(0px,3vw,64px)] max-md:gap-1.5 max-md:pl-0">
+    <Scene from={0.75} to={5.25} className="flex flex-col pb-[60px] pt-24 max-md:justify-end max-md:pb-[90px]">
+      <div style={{ marginTop: drop }} className="flex w-[max(300px,32%)] flex-col gap-3.5 max-md:w-auto max-md:gap-1.5">
         <h2 className="text-[clamp(36px,3.6vw,56px)] font-light leading-none tracking-[-.035em] whitespace-nowrap max-md:text-[34px]">Selected work</h2>
         <p className="max-w-[340px] text-[15px] leading-[1.6] opacity-85 max-md:hidden">Games, web, 3D and design</p>
         <ol className="mt-[18px] flex flex-col gap-0.5">
@@ -527,7 +536,7 @@ function Works() {
                 <i className="block h-px w-8 bg-current transition-[width] duration-300 group-data-[active=true]:w-16" />
                 {pr.title}
               </button>
-              <div className="ml-[78px] max-h-0 max-w-[min(280px,18vw)] overflow-hidden text-[15px] leading-[1.6] opacity-85 transition-[max-height,margin] duration-500 group-data-[active=true]:mb-2 group-data-[active=true]:max-h-[120px] max-md:hidden max-md:group-data-[active=true]:block">
+              <div className="ml-[78px] max-h-0 overflow-hidden text-[15px] leading-[1.6] opacity-85 transition-[max-height,margin] duration-500 group-data-[active=true]:mb-2 group-data-[active=true]:max-h-[120px] max-md:hidden max-md:group-data-[active=true]:block">
                 {pr.tagline}
                 {/* data-go opens the full works page, data-open picks the project */}
                 <span className="mt-1 flex gap-[18px]">
@@ -590,9 +599,9 @@ function Resume() {
   )
 
   return (
-    <Scene from={6.25} to={6.75} className="grid grid-cols-[minmax(260px,.8fr)_minmax(0,1.2fr)] gap-[clamp(28px,5vw,96px)] pb-[60px] pt-24 max-md:grid-cols-1 max-md:grid-rows-[auto_1fr] max-md:gap-2.5 max-md:pt-20">
+    <Scene from={6.25} to={6.75} className="grid grid-cols-[max(300px,32%)_minmax(0,1fr)] gap-x-[4%] pb-[60px] pt-24 max-md:grid-cols-1 max-md:grid-rows-[auto_1fr] max-md:gap-2.5 max-md:pt-20">
       {/* left column */}
-      <div className="flex flex-col gap-3.5 self-center pl-[clamp(0px,3vw,64px)] max-md:gap-1.5 max-md:pl-0">
+      <div className="flex flex-col gap-3.5 self-start max-md:gap-1.5">
         <h2 className="text-[clamp(36px,3.6vw,56px)] font-light leading-none tracking-[-.035em] max-md:text-[34px]">Resume</h2>
         <p className="max-w-[340px] text-[15px] leading-[1.6] opacity-85 max-md:hidden"> Majoring in: Design & Technology · Mechanical Engineering · Pre-Med </p>
         <nav aria-label="Resume sections" className="mt-[18px] flex flex-col gap-0.5 max-md:hidden">

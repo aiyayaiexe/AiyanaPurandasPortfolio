@@ -191,14 +191,20 @@ export class Cards {
     const { view } = this.stage // screen size in 3D units
     const q = p - 1 // 0 = first project
     // works starts at p = 1, so q counts projects: 0 = first, 1 = second, 1.5 = between them
-    const s = Math.min(view.W * 0.5, view.H * 0.95, 6.2) // card size
-    // half the screen width, but never taller than the screen and never bigger than 6.2
+    // the card sits in the same box as the resume page's panel: from the end of the left column
+    // to the page's right edge (the same gap as on the left), centred top to bottom
+    const iw = innerWidth, ih = innerHeight
+    const box = cardBox(iw, ih)
+    const wide = iw >= 768 // phones keep the old size and spot
+    const s = wide ? box.cardH * view.W / iw : Math.min(view.W * 0.5, view.H * 0.95, 6.2) // card size
+    const cx = wide ? ((box.left + box.right) / 2 / iw - 0.5) * view.W : view.W * 0.14 // middle of the box
+    const cy = wide ? (0.5 - (box.top + box.cardH / 2) / ih) * view.H : 0
 
     this.cards.forEach(({ mesh, mat }, i) => { // for each card:
       const off = i - q // 0 = current card, 1 = next, -1 = previous
       mesh.scale.set(s, s, s) // make it card size
 
-      mesh.position.set(view.W * 0.14 + off * 0.25, -off * s * 0.95, -Math.abs(off) * 1.4)
+      mesh.position.set(cx + off * 0.25, cy - off * s * 0.95, -Math.abs(off) * 1.4)
       // the next/previous cards sit further away, so they don't cover the one you're on
      
       mesh.rotation.set(off * 0.42, -0.08 + off * 0.05, off * 0.07 - vel * 2)
@@ -213,4 +219,17 @@ export class Cards {
       mesh.visible = Math.abs(off) < 2.4 // don't draw cards far away at all
     })
   }
+}
+// where the main card goes on a wide screen, in pixels. Matches the Resume grid in App.tsx
+// (page padding, a 32% left column, a 4% gap, 96px top and 60px bottom), so both pages line up.
+// App.tsx also uses this to put the "Selected work" text level with the top of the card.
+export function cardBox(iw: number, ih: number) {
+  const pad = Math.min(Math.max(19, iw * 0.026), 40) // --spacing-pad
+  const inner = iw - pad * 2
+  const left = pad + Math.max(300, inner * 0.32) + inner * 0.04
+  const right = iw - pad
+  const boxH = ih - 96 - 60
+  const cardH = Math.min((right - left) / 1.6, boxH) // the card is 1.6 wide × 1 tall
+  const top = 96 + (boxH - cardH) / 2
+  return { left, right, top, cardH }
 }
