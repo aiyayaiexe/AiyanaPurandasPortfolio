@@ -187,7 +187,7 @@ export class Second {
     // how many specks show on each page — they fade in and out one by one between pages.
     // Only on the start screen and contact; none on selected work, resume, skills or full works
     const start = 1 - smooth(0.3, 0.75, p) // the start screen
-    const contact = smooth(6.9, 7.3, p) // the contact page (7.5)
+    const contact = smooth(8.9, 9.3, p) // the contact page (9.5)
     const count = (500 * start + 500 * contact) * (1 - full)
     this.P.mat.uniforms.uOpacity.value = .7
     this.P.mat.uniforms.uTint.value.copy(ink)
@@ -298,7 +298,7 @@ export class Sparkles {
 
   // scroll = how far down the full works page is scrolled (pixels)
   update(p: number, time: number, full = 0, scroll = 0) {
-    const vis = Math.max(win(p, 0.85, 3.15, 0.6), full) // the selected work pages, or the full works page
+    const vis = Math.max(win(p, 0.85, 5.15, 0.6), full) // the selected work pages, or the full works page
     const { W, H } = this.stage.view
     // scrolling the full works page carries the diamonds up/down with the page, so they don't slide against it
     const scrolled = ((scroll - this.lastScroll) / innerHeight) * H
@@ -342,7 +342,7 @@ export class Third {
   }
 
   update(p: number, ink: THREE.Color, time: number, mouse: Vec) {
-    const vis = win(p, 4.1, 4.95, 0.55) // only around the resume page
+    const vis = win(p, 6.1, 6.95, 0.55) // only around the resume page
     this.P.pts.visible = vis > 0.001
     if (!this.P.pts.visible) return
     this.P.mat.uniforms.uOpacity.value = vis * 0.5 // half see-through so it stays in the background
@@ -350,7 +350,7 @@ export class Third {
 
     const { pos } = this.P
     const w = this.stage.view.W * 1.3 // a bit wider than the screen, so no edges show
-    const drift = (p - 4.5) * 3 // rolls as you scroll past
+    const drift = (p - 6.5) * 3 // rolls as you scroll past
 
     for (let r = 0; r < this.rows; r++) { // each row, back to front:
       const d = r / (this.rows - 1) // 0 = back row, 1 = front row
@@ -401,10 +401,10 @@ export class Fourth {
   }
 
   update(p: number, ink: THREE.Color, time: number) {
-    const vis = win(p, 5.65, 6.35, 0.55) // only around the skills page
+    const vis = win(p, 7.65, 8.35, 0.55) // only around the skills page
     this.group.visible = vis > 0.001
     if (!this.group.visible) return
-    const a = smooth(4.9, 7.1, p) // how far through the tunnel you are
+    const a = smooth(6.9, 9.1, p) // how far through the tunnel you are
     this.group.position.z = a * 70 - 10 // move the tunnel toward you = you fly forward
     this.group.rotation.z = time * 0.05 + a * 0.6 // slowly spin it
     this.P.mat.uniforms.uOpacity.value = vis
@@ -477,12 +477,12 @@ export class Fifth {
   }
 
   update(p: number, mouse: Vec, dt: number) {
-    const vis = win(p, 7.4, 8, 0.7) // only on the contact page
+    const vis = win(p, 9.4, 10, 0.7) // only on the contact page
     this.P.pts.visible = vis > 0.001
     if (!this.P.pts.visible) return
     this.P.mat.uniforms.uOpacity.value = vis
 
-    const arrive = smooth(6.5, 7.45, p) // 0 = still above the screen, 1 = landed
+    const arrive = smooth(8.5, 9.45, p) // 0 = still above the screen, 1 = landed
     const drop = this.stage.view.H * 1.3 // how high above they start
     const ease = 1 - Math.exp(-dt / 130), fallEase = 1 - Math.exp(-dt / 70), pushEase = 1 - Math.exp(-dt / 55)
     // settling, falling , and mouse push 

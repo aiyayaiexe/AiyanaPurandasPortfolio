@@ -4,7 +4,7 @@
 
 
 // ---------- projects ----------
-// This one list runs everything: "Selected work" on the main page shows the ones marked featured: true,
+// This one list runs everything: "Selected work" on the main page shows the ones named in FEATURED (below),
 // and the full works page shows all of them. Change something here and it changes in both.
 
 export type Category = 'games' | 'web' | '3d' | 'design'
@@ -18,11 +18,12 @@ export type WorkProject = {
   blurb: string
   tech: string[]
   image?: string // a photo OR a video, in public/projects/ — leave out to show the placeholder
-  featured?: boolean // true = also in "Selected work" on the main page (it has room for three)
   play?: string // itch.io / live link
   source?: string // github link
 
-  // the project's own page ("open ↗"). Each part only shows once you fill it in
+  // the project's own case study page ("case study ↗"), only for projects with caseStudy: true.
+  // Each part only shows once you fill it in
+  caseStudy?: boolean
   about?: string // why you made it, what it's for
   made?: string // how it's made
   role?: string // e.g. 'solo — design, modeling and code'
@@ -34,161 +35,176 @@ export const CATEGORIES: [Category | 'all', string][] = [
   ['all', 'all works'], ['games', 'games'], ['web', 'web'], ['3d', '3d'], ['design', 'design'],
 ]
 
-// blurbs and dates are placeholders — swap in your own
 export const WORKS: WorkProject[] = [
   {
-    id: 'atom', title: 'Atomic Game', cats: ['web', 'games'], date: '2026-11-20', featured: true,
-    tagline: 'A study game about electron configuration',
-    blurb: 'Look at an atom, then work out its electron configuration, valence electrons and element. Five rounds, three difficulty levels and one quick peek at the periodic table per round.',
+    id: 'atom', title: 'Atomic Game', cats: ['web', 'games'], date: '2026-11-20', caseStudy: true,
+    tagline: 'A chemistry study game based on helping my mother study',
+    blurb: 'A browser game that tests electron configuration. Players look at an atom and enter its electron configuration, number of valence electrons and element name. It has five rounds, three difficulty levels and a periodic table players can check once per round.',
     tech: ['JavaScript', 'HTML', 'CSS'], image: 'projects/atomv1.mp4',
     play: 'https://aiyayaiexe.github.io/atomicGame/',
     source: 'https://github.com/aiyayaiexe/atomicGame',
-    made: 'Built with plain HTML, CSS and JavaScript. The start screen is an atom made of drifting particles. Easy mode covers the first 20 elements, medium covers half the table and hard covers all of it. Each round is worth three points, and the periodic table closes itself after ten seconds.',
+    about: 'My mother studied for medical school while I was growing up, and I helped her study. It taught me chemistry and biology at an early age and was time we spent together. I made this study game to represent that.',
+    made: 'Built with HTML, CSS and JavaScript. The start screen shows an atom made of moving particles. Easy mode covers the first 20 elements, medium covers half of the periodic table and hard covers all of it. Each round is worth three points, one for each correct answer. The periodic table can be opened once per round and closes after ten seconds.',
+    role: 'Solo: concept, design and code.',
+    learned: 'How to structure a multi-round game in plain JavaScript, with game state, scoring and difficulty settings, and how to turn a personal story into a game concept.',
   },
   {
-    id: 'nintendo', title: 'Mock Nintendo Ad', cats: ['design', '3d'], date: '2026-10-28', featured: true,
-    tagline: 'One short digital ad',
-    blurb: 'A short mock digital ad for Nintendo, made for practice with Illustrator, Blender and Photoshop.',
+    id: 'nintendo', title: 'Mock Nintendo Ad', cats: ['design', '3d'], date: '2026-10-28', caseStudy: true,
+    tagline: 'A short animated ad for the Nintendo 3DS',
+    blurb: 'A short digital ad for the Nintendo 3DS, animated in Blender. It is the first piece of a planned campaign in different color schemes.',
     tech: ['Illustrator', 'Blender', 'Photoshop'], image: 'projects/3dsv1.mp4',
+    about: 'A mock advertisement for the Nintendo 3DS. I plan to turn it into a full campaign, with more ads in other color combinations.',
+    made: 'I edited the 3DS and the other objects in Photoshop before importing them, animated the ad in Blender, and used Illustrator for editing.',
+    role: 'Solo: design, animation and editing.',
+    learned: 'How to move assets between Photoshop, Illustrator and Blender, and how to animate a product so it reads clearly in a short ad.',
   },
   {
-    id: 'perseverance', title: 'Perseverance', cats: ['games', '3d'], date: '2026-12-15', featured: true,
-    tagline: 'A climbing game about getting over it',
-    blurb: 'Climb a tower of rocks and objects from my own life with nothing but a pot and a hammer. It is hard, but it can be beaten.',
+    id: 'perseverance', title: 'Perseverance', cats: ['games', '3d'], date: '2026-12-15', caseStudy: true,
+    tagline: 'A 3D climbing game built from objects from my life',
+    blurb: 'A climbing game made in Unity, in the style of Getting Over It. The player uses a hammer to climb a tower of rocks and personal objects. It is difficult, but it can be completed.',
     tech: ['Unity', 'Blender', 'C#', 'WebGL'], image: 'projects/persv1.mp4',
     play: 'https://aiyayaiexe.itch.io/perseverance',
-    about: 'Perseverance is inspired by Getting Over It. The things you climb are objects that are significant to my life, so finishing the game means literally getting over them. I made it as my final for Core Lab Objects at Parsons.',
-    made: 'I built the rock mound in Blender and lodged the objects into it, then brought it into Unity. The whole climb is seen from one fixed angle, and the sky changes from day to sunset to space as you get higher.',
+    about: 'Every object in the tower comes from my life. The paper cranes come from folding 1,000 cranes with my mother in elementary school, after the legend. The stuffed elephant is my childhood stuffed animal, which I still have. The Ramune bottles come from when my friends and I broke them open to get the marbles out as "friendship marbles." Climbing the tower means getting over these objects.',
+    made: 'I modeled the rock mound and every object in Blender, placed the objects into the mound, and built the game in Unity. The whole climb is seen from one fixed camera angle, and the sky changes from day to sunset to space as the player gets higher.',
+    role: 'Solo: concept, 3D modeling, level design and programming.',
+    learned: 'How to model and place a large set of 3D assets in Blender, bring them into Unity, and tune physics-based controls so a hard game still feels fair.',
   },
   {
-    id: 'snakefight', title: 'SnakeFight!', cats: ['games'], date: '2026-10-22',
-    tagline: 'Snake, with a story',
-    blurb: 'A three-level take on Snake with cutscenes between the levels, made with a team for the Parsons game jam.',
+    id: 'snakefight', title: 'SnakeFight!', cats: ['games'], date: '2026-10-22', caseStudy: true,
+    tagline: 'A story-driven Snake game made by a team of seven at a game jam',
+    blurb: 'A three-level Snake game with animated cutscenes between levels. It follows a famous snake who lets his popularity go to his head and, in the end, eats himself.',
     tech: ['Unity', 'C#', 'WebGL'], image: 'projects/snakev2.mp4',
     play: 'https://aiyayaiexe.itch.io/snakefight',
     source: 'https://github.com/aiyayaiexe/snakeGame',
-    made: 'The snake starts each level longer than the last, and the third level has no food at all. The head, body, corners and tail switch sprites as you turn. The music cuts to its own death song when you lose.',
-    role: 'Gameplay programming and Unity development. Cutscenes by my teammates.',
+    about: 'Made by a team of seven at the Games Club + ASG Game Jam (Fall 2026) at Parsons. The theme was reinvention, so we reinvented the classic Snake game with a story.',
+    made: 'The snake starts each level longer than the last, and the third level has no food. The head, body, corners and tail switch sprites as the snake turns. The music switches to a separate song when the player dies.',
+    role: 'Lead programmer and Unity developer: I wrote the gameplay code and built the game in Unity, and helped with the 3D assets and design. Team: Mayura Zhong (cinematic animation, Blender), Evelynn Chen Yijia (storyboards, character design, title art, 2D assets), Parker Santiago (narrative, writing), Samuel Rodriguez (music, director), Ace Castrillo (ground and death illustrations), Emma Leung (rigging assistance).',
+    learned: 'How to work as the lead programmer on a team: turning other people\'s art, animation and music into one working game on a deadline.',
   },
   {
     id: 'run', title: 'Run.', cats: ['games', '3d'], date: '2026-12-01',
-    tagline: 'Something is in the pool rooms with you',
-    blurb: 'A first-person chase through flooded, empty pool rooms. A shadow hunts you, and it gets faster the longer you last.',
+    tagline: 'A first-person survival game made for GitHub\'s Game Off 2026',
+    blurb: 'Made for GitHub\'s Game Off 2026 game jam. The player moves through flooded pool rooms while a shadow chases them and gets faster over time. The goal is to survive as long as possible. Water shader by IgniteCoders.',
     tech: ['Unity', 'C#', 'WebGL'],
     play: 'https://aiyayaiexe.itch.io/run',
     source: 'https://github.com/aiyayaiexe/githubJam',
-    about: 'Made for Game Off 2026, the game jam hosted by GitHub.',
-    made: 'The shadow finds its way to you with Unity\'s NavMesh and speeds up over time. The edges of the screen darken as it gets closer, so you can feel it before you see it. A timer tracks how long you survive. Water shader by IgniteCoders.',
   },
   {
-    id: 'celestial', title: 'Celestial Planes', cats: ['games', '3d'], date: '2026-11-20',
-    tagline: 'Ancient bows meet space-age pistols',
-    blurb: 'A Unity game set in a green mountain valley, where an elven bow and a zero-gravity pistol each come with their own story and stats.',
+    id: 'celestial', title: 'Celestial Planes', cats: ['games', '3d'], date: '2026-11-20', caseStudy: true,
+    tagline: 'A Unity gallery of 3D game weapons I modeled',
+    blurb: 'A Unity scene set in a mountain valley that displays game weapons I modeled, including an elven bow and a zero-gravity pistol. Each weapon has its own backstory and stats.',
     tech: ['Unity', 'C#', 'WebGL'], image: 'projects/planesv2.mp4',
     play: 'https://aiyayaiexe.itch.io/celestial-planes',
     source: 'https://github.com/aiyayaiexe/celestialPlanes',
-    about: 'My midterm for Core Lab Objects at Parsons.',
+    about: 'This project combined game design and 3D asset creation. It works as a museum of game weapons, with each weapon presented alongside its story and stats.',
+    made: 'I modeled every weapon myself, then built the valley scene in Unity and set up how each weapon is displayed with its information.',
+    role: 'Solo: 3D modeling, scene design and Unity development.',
+    learned: 'How to make game-ready 3D assets and present them in an interactive Unity scene.',
   },
   {
     id: 'coincollect', title: 'Coin Collect', cats: ['games'], date: '2026-10-23',
-    tagline: 'Grab every coin before time runs out',
-    blurb: 'A small Unity game: roam the level, collect all the coins and beat the clock.',
+    tagline: 'A small Unity game about collecting coins against a timer',
+    blurb: 'The player moves around a level to collect every coin before time runs out. It covers the basics of a game: movement, pickups, a score, a timer, and win and lose conditions.',
     tech: ['Unity', 'C#', 'WebGL'], image: 'projects/coinv1.mp4',
     play: 'https://aiyayaiexe.itch.io/week-8-coin-game',
     source: 'https://github.com/aiyayaiexe/coinsCollect',
-    about: 'A class exercise in the basics of a game loop: movement, pickups, a score, a timer, and a way to win or lose.',
   },
   {
-    id: 'memetracker', title: 'memeTracker', cats: ['web'], date: '2026-09-25',
-    tagline: 'Hand gestures that summon memes',
-    blurb: 'Make a gesture at your webcam and the matching meme pops up, all inside an MS Paint window.',
-    tech: ['JavaScript', 'MediaPipe', 'HTML', 'CSS'], 
+    id: 'memetracker', title: 'memeTracker', cats: ['web'], date: '2026-09-25', caseStudy: true,
+    tagline: 'A webcam site that shows a meme based on your hand gesture',
+    blurb: 'The site tracks your hand through the webcam and shows a matching meme for six different gestures. It is styled as an MS Paint window.',
+    tech: ['JavaScript', 'MediaPipe', 'HTML', 'CSS'],
     play: 'https://aiyayaiexe.github.io/memeTracker/',
     source: 'https://github.com/aiyayaiexe/memeTracker',
-    made: 'MediaPipe finds the points of your hand in the webcam video. My code checks which fingertips are above the joints below them to work out which fingers are up, then matches that to one of six gestures: point, open hand, pinky, fist, peace and three fingers.',
+    made: 'MediaPipe finds the points of the hand in the webcam video. My code checks which fingertips are above the joints below them to work out which fingers are up, then matches that to one of six gestures: point, open hand, pinky, fist, peace and three fingers.',
+    role: 'Solo: design and code.',
+    learned: 'How to use hand tracking in the browser with MediaPipe, and how to turn tracked points into simple, reliable gesture rules.',
   },
   {
-    id: 'qianyi', title: 'Meet Qianyi', cats: ['web', '3d'], date: '2026-10-07',
-    tagline: 'A 3D cat you can place in your room',
-    blurb: 'A one-page introduction to Qianyi, a 3D cat. Watch the video, spin the model around, or place it in your room with AR on your phone.',
+    id: 'qianyi', title: 'Meet Qianyi', cats: ['web', '3d'], date: '2026-10-07', caseStudy: true,
+    tagline: 'A website for a 3D cat character, with AR',
+    blurb: 'A one-page website introducing Qianyi, a 3D cat character. Visitors can watch an animation, rotate the 3D model, or place the cat in their room with AR on a phone.',
     tech: ['HTML', 'CSS', 'JavaScript', 'model-viewer', 'AR'], image: 'projects/qianyiv1.mp4',
     play: 'https://aiyayaiexe.github.io/qianyi/',
     source: 'https://github.com/aiyayaiexe/qianyi',
+    about: 'I made a 3D animation of Qianyi first, then built a website around the character.',
+    made: 'The site shows the animation and uses Google\'s model-viewer to display the 3D model, which visitors can rotate or open in AR on supported phones.',
+    role: 'Solo: 3D animation, design and code.',
+    learned: 'How to put a 3D model on a website and how AR viewing works on phones.',
   },
   {
-    id: 'youtubediary', title: 'My YouTube Diary', cats: ['web'], date: '2026-10-25',
-    tagline: 'Pick a day, see what I watched',
-    blurb: 'Choose a date and get a random video from my real watch history that day, in a glossy blue page straight out of the 2000s.',
+    id: 'youtubediary', title: 'My YouTube Diary', cats: ['web'], date: '2026-10-25', caseStudy: true,
+    tagline: 'A website that plays a random video from my own YouTube history by date',
+    blurb: 'Pick a date and the site plays a random video I watched that day, using my real YouTube watch history. It is designed like a website from the 2000s.',
     tech: ['JavaScript', 'HTML', 'CSS', 'JSON'], image: 'projects/youtubev1.mp4',
     play: 'https://aiyayaiexe.github.io/videos/',
     source: 'https://github.com/aiyayaiexe/videos',
-    made: 'The page reads a file of my YouTube history from September and October, keeps the videos from the day you pick, and plays one at random.',
+    about: 'A personal data project that turns my YouTube watch history into a diary. I chose the early-2000s design to feel like the internet I grew up with.',
+    made: 'I downloaded my watch history data from YouTube and imported it into the site as a JSON file. The page keeps the videos from the date the visitor picks and plays one at random.',
+    role: 'Solo: data, design and code.',
+    learned: 'How to work with exported personal data in JSON, filter it by date in JavaScript, and recreate an older web style with CSS.',
   },
   {
     id: 'shihan', title: 'Shihan', cats: ['web', 'design'], date: '2026-09-06',
-    tagline: 'A dojo wall, drawn in code',
-    blurb: 'A wall of wooden name plaques for aikido shihan, or master instructors, drawn entirely with code. It fills with more names as the window gets wider.',
+    tagline: 'A dojo name plaque wall drawn in code',
+    blurb: 'A recreation of a nafudakake, the wall of wooden name plaques in an aikido dojo, drawn with p5.js. I have trained in aikido for 12 years. The wall adds more plaques as the browser window gets wider.',
     tech: ['p5.js', 'JavaScript'], image: 'projects/shihanp1.png',
     play: 'https://aiyayaiexe.github.io/shihan/',
     source: 'https://github.com/aiyayaiexe/shihan',
-    about: 'The assignment was to recreate a memory through code. I have trained in aikido for 12 years, so I chose the nafudakake, the rack of wooden name plaques that hangs in a dojo.',
-    made: 'Every plaque, peg and shadow is a simple 2D shape. Loops repeat the plaques across the page, and the names come from a list and are rotated to run down the wood.',
-    learned: 'How to draw with basic shapes, loops, arrays, and rotation. My first sketch did not account for window size, so I made the wall adjust to fit, and I liked that version better.',
   },
   {
     id: 'bullethell', title: 'Bullet Hell', cats: ['games', 'web'], date: '2026-10-25',
-    tagline: 'Dodge, survive, get laughed at',
-    blurb: 'A short browser game: steer the blue dot, dodge the falling red squares and last as long as you can.',
+    tagline: 'A dodging game made in p5.js',
+    blurb: 'The player moves a dot with the arrow keys to avoid falling red squares. The score is how long they survive. The player and the bullets are each written as their own class.',
     tech: ['p5.js', 'JavaScript'], image: 'projects/bulletv1.mp4',
     play: 'https://aiyayaiexe.github.io/bulletHell/',
     source: 'https://github.com/aiyayaiexe/bulletHell',
-    made: 'The player and the bullets are each their own class. Every bullet gets a random size, speed and starting point, and your score is how long you survive.',
   },
   {
     id: 'binaryclock', title: 'Binary Clock', cats: ['web', 'design'], date: '2026-10-02',
-    tagline: 'The time, hidden in ones and zeros',
-    blurb: 'A screen of green ones and zeros that reshuffles every second. The time shows up as the dark gap in the middle.',
+    tagline: 'A clock that shows the time inside a field of ones and zeros',
+    blurb: 'A screen of green ones and zeros that changes every second. The current time shows up as dark numbers where the digits are left out. The time is drawn on a hidden layer, and each digit checks that layer to decide whether to show.',
     tech: ['p5.js', 'JavaScript'], image: 'projects/binaryv1.mp4',
     play: 'https://aiyayaiexe.github.io/binaryClock/',
     source: 'https://github.com/aiyayaiexe/binaryClock',
-    made: 'The time is drawn on a hidden canvas. Each digit in the grid checks that canvas and turns black if it sits on top of a number.',
   },
   {
     id: 'barclock', title: 'Bar Clock', cats: ['web', 'design'], date: '2026-09-25',
-    tagline: 'A clock with no numbers',
-    blurb: 'Three bars stand for the hour, minute and second. Each one grows as time passes, then starts over.',
+    tagline: 'A clock that shows the time as three growing bars',
+    blurb: 'Three bars stand for the hour, minute and second. Each bar grows as time passes and resets when it reaches the end.',
     tech: ['p5.js', 'JavaScript'], image: 'projects/barv1.mp4',
     play: 'https://aiyayaiexe.github.io/barClock/',
     source: 'https://github.com/aiyayaiexe/barClock',
   },
   {
     id: 'cmy', title: 'CMY', cats: ['web', 'design'], date: '2026-10-15',
-    tagline: 'Three colors, always mixing',
-    blurb: 'See-through cyan, magenta and yellow circles spin in and out of each other, leaving soft trails and new colors where they overlap.',
+    tagline: 'An animation of overlapping cyan, magenta and yellow circles',
+    blurb: 'Three transparent circles in cyan, magenta and yellow rotate and move in and out from the center. Where they overlap, they mix into new colors and leave soft trails.',
     tech: ['p5.js', 'JavaScript'], image: 'projects/cmyv1.mp4',
     play: 'https://aiyayaiexe.github.io/cmy/',
     source: 'https://github.com/aiyayaiexe/cmy',
   },
   {
     id: 'opticalillusion', title: 'Optical Illusion', cats: ['web', 'design'], date: '2026-10-09',
-    tagline: 'Stare at the red dot',
-    blurb: 'Black and white diamonds nested around one red square. The image is still, but it may not look that way.',
+    tagline: 'A still image that appears to move',
+    blurb: 'Black and white squares nested around a red center square, drawn in p5.js. Staring at the red square makes the still image appear to move.',
     tech: ['p5.js', 'JavaScript'], image: 'projects/optp1.png',
     play: 'https://aiyayaiexe.github.io/opticalIllusion/',
     source: 'https://github.com/aiyayaiexe/opticalIllusion',
   },
   {
     id: '8ball', title: '8 Ball', cats: ['web', 'design'], date: '2026-10-02',
-    tagline: 'Five pool balls, one function',
-    blurb: 'A row of pool balls drawn in code. One reusable function draws every ball from a list of colors and numbers.',
+    tagline: 'Pool balls drawn with one reusable function',
+    blurb: 'A row of five pool balls drawn in p5.js. One function draws every ball from a list of colors and numbers.',
     tech: ['p5.js', 'JavaScript'], image: 'projects/8ballp1.png',
     play: 'https://aiyayaiexe.github.io/8Ball/',
     source: 'https://github.com/aiyayaiexe/8Ball',
   },
 ]
 
-// the ones on the main page, in the same order as the list above
-export const FEATURED = WORKS.filter((w) => w.featured).slice(0, 3)
+// the projects in "Selected work" on the main page, in this order (by id)
+const FEATURED_IDS = ['atom', 'binaryclock', 'celestial', 'nintendo', 'memetracker']
+export const FEATURED = FEATURED_IDS.map((id) => WORKS.find((w) => w.id === id)!)
 
 // is this file a video? (goes by the end of its name)
 export const isVideo = (file: string) => /\.(mp4|mov|webm)$/i.test(file)

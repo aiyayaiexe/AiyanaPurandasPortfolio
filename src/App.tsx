@@ -4,7 +4,7 @@ import { createEngine, clamp, win } from "./engine/setup"
 import { bannerDots, BANNER_PAD, CATEGORIES, WORKS, FEATURED, isVideo, blurOnLoop, FULL_COLORS } from "./engine/fullWorks"
 import type { Category, WorkProject } from "./engine/fullWorks"
 
-const pages = [0,1,2,3,4.5,6,7.5]
+const pages = [0,1,2,3,4,5,6.5,8,9.5] // start, 5 selected projects, resume, skills, contact
 const maxP = pages[pages.length -1]
 
 
@@ -22,8 +22,8 @@ const PALETTE: Record<string, palette> = {
 
 // [timeline position, palette name], colours blend
 const PALETTE_KEYS: [number, string][] = [
-  [0, 'front'], [0.75, 'works'], [3.55, 'works'], [4.05, 'resume'],
-  [5.25, 'resume'], [5.6, 'skills'], [6.6, 'skills'], [7.1, 'contact'],
+  [0, 'front'], [0.75, 'works'], [5.55, 'works'], [6.05, 'resume'],
+  [7.25, 'resume'], [7.6, 'skills'], [8.6, 'skills'], [9.1, 'contact'],
 ]
 
 // the full address of a file in public/
@@ -289,7 +289,7 @@ function useTimeline(){
     const fullPage = document.querySelector<HTMLElement>('[data-full]') // the full works layer (its scroll moves the diamonds)
 
     // links like #resume (from the full works page) open that section
-    const START: Record<string, number> = { '#work': 1, '#resume': 4.5, '#skills': 6, '#contact': 7.5 }
+    const START: Record<string, number> = { '#work': 1, '#resume': 6.5, '#skills': 8, '#contact': 9.5 }
     if (location.hash in START) {
       p = target = START[location.hash] // jump straight there, no glide
       // tidy the address bar a moment later, so React's double start-up in dev still sees the #
@@ -476,9 +476,9 @@ function Header() {
     </a>
       <nav aria-label="Sections" className="caps flex gap-[22px] text-[11px] max-md:gap-3">
         <WorkMenu />
-        <a href="#" data-go="4.5" className={navLink}>Resume</a>
-        <a href="#" data-go="6" className={`${navLink} max-md:hidden`}>Skills</a>
-        <a href="#" data-go="7.5" className={navLink}>Contact</a>
+        <a href="#" data-go="6.5" className={navLink}>Resume</a>
+        <a href="#" data-go="8" className={`${navLink} max-md:hidden`}>Skills</a>
+        <a href="#" data-go="9.5" className={navLink}>Contact</a>
       </nav>
     </header>
   )
@@ -530,7 +530,7 @@ function Front() {
 
 function Works() {
   return (
-    <Scene from={0.75} to={3.25} className="flex flex-col justify-center max-md:justify-end max-md:pb-[90px]">
+    <Scene from={0.75} to={5.25} className="flex flex-col justify-center max-md:justify-end max-md:pb-[90px]">
 
       {/* list on the left */} 
       <h2 className="mb-3.5 text-[clamp(26px,2.4vw,38px)] font-normal uppercase tracking-[-.02em]">Selected work</h2>
@@ -544,7 +544,9 @@ function Works() {
             <p className="mb-2 ml-12 max-h-0 overflow-hidden normal-case leading-normal tracking-[.02em] transition-[max-height,margin] duration-500 group-data-[active=true]:mt-2 group-data-[active=true]:max-h-[90px] max-md:hidden max-md:group-data-[active=true]:block">
               {pr.tagline}
               {/* data-go opens the full works page, data-open picks the project */}
-              <a href="#" data-go="full" data-open={pr.id} className="mt-1 block w-fit border-b border-current uppercase tracking-[.12em]">open ↗</a>
+              {pr.caseStudy
+                ? <a href="#" data-go="full" data-open={pr.id} className="mt-1 block w-fit border-b border-current uppercase tracking-[.12em]">case study ↗</a>
+                : pr.play && <a href={pr.play} target="_blank" rel="noopener" className="mt-1 block w-fit border-b border-current uppercase tracking-[.12em]">play ↗</a>}
             </p>
           </li>
         ))}
@@ -600,7 +602,7 @@ function Resume() {
   )
 
   return (
-    <Scene from={4.25} to={4.75} className="grid grid-cols-[minmax(260px,.8fr)_minmax(0,1.2fr)] gap-[clamp(28px,5vw,96px)] pb-[60px] pt-24 max-md:grid-cols-1 max-md:grid-rows-[auto_1fr] max-md:gap-2.5 max-md:pt-20">
+    <Scene from={6.25} to={6.75} className="grid grid-cols-[minmax(260px,.8fr)_minmax(0,1.2fr)] gap-[clamp(28px,5vw,96px)] pb-[60px] pt-24 max-md:grid-cols-1 max-md:grid-rows-[auto_1fr] max-md:gap-2.5 max-md:pt-20">
       {/* left column */}
       <div className="flex flex-col gap-3.5 self-start pt-[4vh] max-md:gap-1.5 max-md:pt-0">
         <h2 className="text-[clamp(40px,4.4vw,68px)] font-light leading-none tracking-[-.035em] max-md:text-[34px]">Resume</h2>
@@ -660,7 +662,7 @@ function Resume() {
 
 function Skills() {
   return (
-    <Scene from={5.75} to={6.25} className="flex flex-col justify-center gap-[18px]">
+    <Scene from={7.75} to={8.25} className="flex flex-col justify-center gap-[18px]">
       <span className="mono-label">What I build with</span>
       <h2 className="font-mono text-[clamp(36px,4.5vw,64px)] font-normal leading-none tracking-[-.03em]">
   <span className="opacity-40">./</span>skills
@@ -686,7 +688,7 @@ function Skills() {
 function Contact() {
   const link = 'border-b border-transparent hover:border-current'
   return (
-    <Scene from={7.25} to={8} className="flex flex-col items-center justify-center gap-3.5 text-center">
+    <Scene from={9.25} to={10} className="flex flex-col items-center justify-center gap-3.5 text-center">
       <h2 className="text-[clamp(48px,7vw,110px)] font-normal uppercase leading-[.95] tracking-[-.03em] [text-shadow:0_0_30px_rgba(0,0,0,.5)]">
         Contact
       </h2>
@@ -797,7 +799,8 @@ function copyFrame(v: HTMLVideoElement) {
 
 // a video that loops with no sound. It fades in once it has loaded,
 // and only plays while it's on the screen, or just about to be
-function Clip({ src, label, onError, className = '' }: { src: string; label: string; onError: () => void; className?: string }) {
+// natural = show it at its own shape (case study pages) instead of filling a box
+function Clip({ src, label, onError, className = '', natural = false }: { src: string; label: string; onError: () => void; className?: string; natural?: boolean }) {
   const [still, setStill] = useState(stills.get(src) ?? '')
   // keeps the frame the first time there is one, then lets the video show
   const grab = (v: HTMLVideoElement) => {
@@ -839,14 +842,25 @@ function Clip({ src, label, onError, className = '' }: { src: string; label: str
       }}
       muted loop playsInline preload="metadata"
       style={{ opacity: still ? 1 : 0, backgroundImage: still ? `url("${still}")` : undefined }}
-      className={`size-full bg-cover bg-center object-cover transition-[opacity,filter] duration-400 ${className}`} />
+      className={`${natural ? 'block h-auto max-h-[85vh] w-auto max-w-full' : 'size-full object-cover'} bg-cover bg-center transition-[opacity,filter] duration-400 ${className}`} />
   )
 }
 
-// the project's photo or video, or a soft placeholder if there isn't one (or it doesn't load)
-function Photo({ project, className = '' }: { project: WorkProject; className?: string }) {
+// the project's photo or video, or a soft placeholder if there isn't one (or it doesn't load).
+// natural = at its own shape, nothing cut off but the rounded corners (the top of a case study)
+function Photo({ project, className = '', natural = false }: { project: WorkProject; className?: string; natural?: boolean }) {
   const [broken, setBroken] = useState(false)
   const src = file(project.image)
+  if (natural && src && !broken) return (
+    <span className={`flex justify-center ${className}`}>
+      <span className="overflow-hidden rounded-[14px] shadow-[0_30px_60px_-40px_rgba(58,42,66,.55)]">
+        {isVideo(src)
+          ? <Clip src={src} label={project.title} onError={() => setBroken(true)} natural />
+          : <img src={src} alt={project.title} onError={() => setBroken(true)} className="block h-auto max-h-[85vh] w-auto max-w-full" />}
+      </span>
+    </span>
+  )
+  if (natural) className = 'aspect-video' // no picture yet: a 16:9 placeholder
   return (
     <span className={`block overflow-hidden rounded-[14px] bg-[#E4D5F1] shadow-[0_30px_60px_-40px_rgba(58,42,66,.55)] ${className}`}>
       {!src || broken
@@ -878,7 +892,7 @@ const Tags = ({ tech, size = 'text-[14px]' }: { tech: string[]; size?: string })
 function WorkLinks({ project, withOpen = true, size = 'text-[16px]' }: { project: WorkProject; withOpen?: boolean; size?: string }) {
   return (
     <p className={`${fwMono} ${size} flex flex-wrap gap-7`}>
-      {withOpen && <a href="#" data-open={project.id} className="py-1 text-[var(--fw-pink)] hover:underline">open ↗</a>}
+      {withOpen && project.caseStudy && <a href="#" data-open={project.id} className="py-1 text-[var(--fw-pink)] hover:underline">case study ↗</a>}
       {project.play && <a href={project.play} target="_blank" rel="noopener" className="py-1 hover:underline">play</a>}
       {project.source && <a href={project.source} target="_blank" rel="noopener" className="py-1 hover:underline">{project.source.includes('github.com') ? 'github' : 'source'}</a>}
     </p>
@@ -889,9 +903,9 @@ function WorkLinks({ project, withOpen = true, size = 'text-[16px]' }: { project
 function Row({ project, flip }: { project: WorkProject; flip: boolean }) {
   return (
     <article data-work={project.id} className={`flex flex-wrap items-center gap-16 border-t border-[rgba(58,42,66,.15)] py-12 max-md:gap-8 ${flip ? 'flex-row-reverse' : ''}`}>
-      <a href="#" data-open={project.id} tabIndex={-1} className="min-w-0 flex-[1.35_1_480px] max-md:basis-full">
-        <Photo project={project} className="aspect-[16/10]" />
-      </a>
+      {project.caseStudy // the photo opens the case study, if the project has one
+        ? <a href="#" data-open={project.id} tabIndex={-1} className="min-w-0 flex-[1.35_1_480px] max-md:basis-full"><Photo project={project} className="aspect-[16/10]" /></a>
+        : <div className="min-w-0 flex-[1.35_1_480px] max-md:basis-full"><Photo project={project} className="aspect-[16/10]" /></div>}
       <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-[18px]">
         <Meta project={project} />
         <h2 className="text-[clamp(34px,3.4vw,48px)] font-medium leading-[1.05] tracking-[-.02em]">{project.title}</h2>
@@ -908,7 +922,9 @@ function Row({ project, flip }: { project: WorkProject; flip: boolean }) {
 function Tile({ project }: { project: WorkProject }) {
   return (
     <article data-work={project.id} className="flex flex-col gap-3.5">
-      <a href="#" data-open={project.id} tabIndex={-1}><Photo project={project} className="aspect-[16/10] rounded-xl" /></a>
+      {project.caseStudy
+        ? <a href="#" data-open={project.id} tabIndex={-1}><Photo project={project} className="aspect-[16/10] rounded-xl" /></a>
+        : <Photo project={project} className="aspect-[16/10] rounded-xl" />}
       <Meta project={project} size="text-[14px]" />
       <h2 className="text-[28px] font-medium leading-[1.1] tracking-[-.02em]">{project.title}</h2>
       <p className={`${fwMono} text-[15px] text-[var(--fw-soft)]`}>{project.tagline}</p>
@@ -920,10 +936,11 @@ function Tile({ project }: { project: WorkProject }) {
 
 const csHeading = 'mono-label mb-3.5 text-[13px] text-[var(--fw-soft)]'
 
-// a project's own page ("open ↗"). Sections only show once you fill them in in fullWorks.ts
+// a project's case study page ("case study ↗"). Sections only show once you fill them in in fullWorks.ts
 function CaseStudy({ project }: { project: WorkProject }) {
-  const i = WORKS.indexOf(project)
-  const prev = WORKS[(i - 1 + WORKS.length) % WORKS.length], next = WORKS[(i + 1) % WORKS.length]
+  // previous / next go through the other case studies only
+  const studies = WORKS.filter((w) => w.caseStudy), j = studies.indexOf(project)
+  const prev = studies[(j - 1 + studies.length) % studies.length], next = studies[(j + 1) % studies.length]
   return (
     <article className="flex flex-col gap-7">
       <div className="flex flex-col gap-4">
@@ -931,7 +948,7 @@ function CaseStudy({ project }: { project: WorkProject }) {
         <h1 className="text-[clamp(44px,5.4vw,76px)] font-medium leading-none tracking-[-.03em]">{project.title}</h1>
         <p className={`${fwMono} text-[20px] text-[var(--fw-soft)]`}>{project.tagline}</p>
       </div>
-      <Photo project={project} className="aspect-video" />
+      <Photo project={project} natural />
       <div className="flex flex-wrap gap-14 pt-5">
         <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-9">
           <section>

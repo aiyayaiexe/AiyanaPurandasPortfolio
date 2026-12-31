@@ -182,7 +182,7 @@ export class Cards {
 
   // runs every frame. full = how much the full works page is covering this one (0 to 1)
   update(p: number, vel: number, time: number, full: number) {
-    const vis = win(p, 0.85, 3.15, 0.6) // the works page
+    const vis = win(p, 0.85, 5.15, 0.6) // the works page (5 projects)
     this.group.visible = vis > 0.001 // hide all cards when not on it
     const watching = this.group.visible && full < 0.5
     this.cards.forEach((_, i) => this.playVideo(i, watching && Math.abs(i - (p - 1)) < 0.8)) // only the card you're on plays
