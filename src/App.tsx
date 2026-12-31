@@ -209,7 +209,7 @@ function useTimeline(){
     // the crosshair's and header's colours, eased toward a shade of what's under them
     let frameCount = 0
     const cursorInk = [255, 255, 255], cursorHalo = [0, 0, 0], navInk = [34, 40, 73]
-    const nameInk = [34, 40, 73], footInk = [34, 40, 73], hintInk = [34, 40, 73]
+    const nameInk = [34, 40, 73], hintInk = [34, 40, 73]
 
 
     //movement
@@ -286,7 +286,6 @@ function useTimeline(){
     const onMouse = (e: PointerEvent) => { mouse.x = e.clientX; mouse.y = e.clientY }
 
     const engine = createEngine(document.getElementById('stage') as HTMLCanvasElement, CARDS)
-    const fullPage = document.querySelector<HTMLElement>('[data-full]') // the full works layer (its scroll moves the diamonds)
 
     // links like #resume (from the full works page) open that section
     const START: Record<string, number> = { '#work': 1, '#resume': 6.5, '#skills': 8, '#contact': 9.5 }
@@ -338,7 +337,7 @@ function useTimeline(){
       //takes the list and puts it onto the page itself
       Object.entries(vars).forEach(([name, value]) => document.documentElement.style.setProperty(name, value))
       //from engine
-      engine.update({ p, vel, time: now / 1000, dt, colors: pal, full: fullAmt, fullScroll: fullPage?.scrollTop ?? 0, mouseX: mouse.x, mouseY: mouse.y })
+      engine.update({ p, vel, time: now / 1000, dt, colors: pal, full: fullAmt, mouseX: mouse.x, mouseY: mouse.y })
 
       // the crosshair and the header take a darker or lighter shade of whatever colour is under them,
       // so they're always easy to see. Checked every 6th frame (reading the screen is a little slow), and eased so it doesn't flicker
@@ -356,17 +355,15 @@ function useTimeline(){
         const nameBg = across(top, 30, 260) // behind "AIYANA PURANDA" (left)
         const navBg = across(top, innerWidth - 380, innerWidth - 30) // behind the nav links (right)
         const bottom = engine.sampleRow(innerHeight - 24) // the bottom text's row
-        const footBg = across(bottom, innerWidth - 200, innerWidth - 30) // behind the x/y and time
         const hintBg = across(bottom, innerWidth / 2 - 50, innerWidth / 2 + 50) // behind "scroll ↓"
         const ease = (from: number[], to: number[]) => from.forEach((v, c) => { from[c] = v + (to[c] - v) * 0.5 })
         ease(cursorInk, standOut(under)); ease(cursorHalo, under)
-        ease(nameInk, standOut(nameBg)); ease(navInk, standOut(navBg)); ease(footInk, standOut(footBg)); ease(hintInk, standOut(hintBg))
+        ease(nameInk, standOut(nameBg)); ease(navInk, standOut(navBg)); ease(hintInk, standOut(hintBg))
         const root = document.documentElement.style
         root.setProperty('--cursor-ink', rgb(cursorInk))
         root.setProperty('--cursor-halo', rgb(cursorHalo))
         root.setProperty('--name-ink', rgb(nameInk))
         root.setProperty('--nav-ink', rgb(navInk))
-        root.setProperty('--foot-ink', rgb(footInk))
         root.setProperty('--hint-ink', rgb(hintInk))
       }      // sections
 
@@ -398,11 +395,8 @@ function useTimeline(){
       each('[data-work-item]', (li, i) => { li.dataset.active = String(i === active) })
 
       //rounds pads to 4 digets
-      const pad4 = (n: number) => String(Math.floor(n)).padStart(4, '0')
       //writes the data for the display parts 
-      each('[data-coords]', (el) => { el.textContent = `x ${pad4(mouse.x)} · y ${pad4(mouse.y)}` })
       each('[data-hint]', (el) => { el.style.opacity = p < 0.2 && !fullOn ? '1' : '0' })
-      each('[data-readout]', (el) => { el.style.opacity = String(1 - fullAmt) }) // no mouse readout on full works
 
       // the full works page fades in like a section (opacity + blur + a small slide)
       each('[data-full]', (el) => {
@@ -486,18 +480,8 @@ function Header() {
 
 
 function Techy() {
-  const [time, setTime] = useState('--:--:--')
-  useEffect(() => {
-    const tick = () => setTime(new Date().toLocaleTimeString([], { hour12: false }))
-    tick()
-    const id = setInterval(tick, 1000)
-    return () => clearInterval(id)
-  }, [])
   return (
     <div aria-hidden className="caps pointer-events-none fixed inset-0 z-[15] text-[11px]">
-      <span data-readout className="absolute bottom-[18px] right-pad text-right leading-[1.7] text-[var(--foot-ink)]">
-        <span data-coords>x 0000 · y 0000</span><br />{time} local
-      </span>
       <span data-hint className="absolute bottom-[22px] left-1/2 -translate-x-1/2 text-[var(--hint-ink)] transition-opacity duration-700">
         scroll ↓
       </span>
@@ -538,15 +522,14 @@ function Works() {
         {FEATURED.map((pr, i) => (
           <li key={pr.id} data-work-item className="group transition-transform duration-500 data-[active=true]:translate-x-4">
             <button type="button" data-go={i + 1} className="flex min-h-11 items-center gap-4 text-left opacity-55 transition-opacity group-data-[active=true]:opacity-100">
-              <span className="opacity-70">[0{i + 1}]</span>
               <span>{pr.title}</span>
             </button>
-            <p className="mb-2 ml-12 max-h-0 overflow-hidden normal-case leading-normal tracking-[.02em] transition-[max-height,margin] duration-500 group-data-[active=true]:mt-2 group-data-[active=true]:max-h-[90px] max-md:hidden max-md:group-data-[active=true]:block">
+            <p className="mb-2 max-h-0 overflow-hidden normal-case leading-normal tracking-[.02em] transition-[max-height,margin] duration-500 group-data-[active=true]:mt-2 group-data-[active=true]:max-h-[90px] max-md:hidden max-md:group-data-[active=true]:block">
               {pr.tagline}
               {/* data-go opens the full works page, data-open picks the project */}
               {pr.caseStudy
-                ? <a href="#" data-go="full" data-open={pr.id} className="mt-1 block w-fit border-b border-current uppercase tracking-[.12em]">case study ↗</a>
-                : pr.play && <a href={pr.play} target="_blank" rel="noopener" className="mt-1 block w-fit border-b border-current uppercase tracking-[.12em]">play ↗</a>}
+                ? <a href="#" data-go="full" data-open={pr.id} className="mt-1 block w-fit border-b border-current uppercase tracking-[.12em]">case study</a>
+                : pr.play && <a href={pr.play} target="_blank" rel="noopener" className="mt-1 block w-fit border-b border-current uppercase tracking-[.12em]">play</a>}
             </p>
           </li>
         ))}
@@ -625,9 +608,9 @@ function Resume() {
           </a>
         </li>        </ul>
         <ul className="caps mt-[18px] flex gap-[18px] text-[11px] max-md:hidden">
-          <li><a href={LINKS.linkedin} target="_blank" rel="noopener" className={underline}>linkedin ↗</a></li>
-          <li><a href={LINKS.github} target="_blank" rel="noopener" className={underline}>github ↗</a></li>
-          <li><a href={LINKS.itch} target="_blank" rel="noopener" className={underline}>itch ↗</a></li>
+          <li><a href={LINKS.linkedin} target="_blank" rel="noopener" className={underline}>linkedin</a></li>
+          <li><a href={LINKS.github} target="_blank" rel="noopener" className={underline}>github</a></li>
+          <li><a href={LINKS.itch} target="_blank" rel="noopener" className={underline}>itch</a></li>
 
         </ul>
       </div>
@@ -693,7 +676,7 @@ function Contact() {
         Contact
       </h2>
       <p className="mono-label">can't wait to meet you!</p>
-      <a href={LINKS.email} className="border-b border-current text-[clamp(24px,3vw,40px)] font-extralight">[ ysanne007@gmail.com ]</a>
+      <a href={LINKS.email} className="border-b border-current text-[clamp(24px,3vw,40px)] font-extralight">ysanne007@gmail.com</a>
       <ul className="mono-label mt-2.5 flex gap-3.5">
         <li><a href={LINKS.github} target="_blank" rel="noopener" className={link}>github</a></li>
         <li>×</li>
@@ -892,7 +875,7 @@ const Tags = ({ tech, size = 'text-[14px]' }: { tech: string[]; size?: string })
 function WorkLinks({ project, withOpen = true, size = 'text-[16px]' }: { project: WorkProject; withOpen?: boolean; size?: string }) {
   return (
     <p className={`${fwMono} ${size} flex flex-wrap gap-7`}>
-      {withOpen && project.caseStudy && <a href="#" data-open={project.id} className="py-1 text-[var(--fw-pink)] hover:underline">case study ↗</a>}
+      {withOpen && project.caseStudy && <a href="#" data-open={project.id} className="py-1 text-[var(--fw-pink)] hover:underline">case study</a>}
       {project.play && <a href={project.play} target="_blank" rel="noopener" className="py-1 hover:underline">play</a>}
       {project.source && <a href={project.source} target="_blank" rel="noopener" className="py-1 hover:underline">{project.source.includes('github.com') ? 'github' : 'source'}</a>}
     </p>
@@ -936,7 +919,7 @@ function Tile({ project }: { project: WorkProject }) {
 
 const csHeading = 'mono-label mb-3.5 text-[13px] text-[var(--fw-soft)]'
 
-// a project's case study page ("case study ↗"). Sections only show once you fill them in in fullWorks.ts
+// a project's case study page ("case study"). Sections only show once you fill them in in fullWorks.ts
 function CaseStudy({ project }: { project: WorkProject }) {
   // previous / next go through the other case studies only
   const studies = WORKS.filter((w) => w.caseStudy), j = studies.indexOf(project)

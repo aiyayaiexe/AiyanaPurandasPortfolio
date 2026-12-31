@@ -23,8 +23,8 @@ function loadPicture(file: string, done: (pic: Picture) => void) {
 }
 
 // draws one card onto cv
-function drawCard(cv: HTMLCanvasElement, pr: CardProject, i: number, img: Picture | null) {
-  // cv = the canvas to paint on, pr = the project, i = its number (0, 1, 2), img = the loaded photo or null (not loaded yet)
+function drawCard(cv: HTMLCanvasElement, pr: CardProject, _i: number, img: Picture | null) {
+  // cv = the canvas to paint on, pr = the project, _i = its number (not shown on the card any more), img = the loaded photo or null (not loaded yet)
   // Picture | null means "a picture OR nothing"
 
   const w = cv.width, h = cv.height
@@ -67,7 +67,7 @@ function drawCard(cv: HTMLCanvasElement, pr: CardProject, i: number, img: Pictur
   x.fillText(pr.title, 48, 128) // the title
   x.font = '22px "JetBrains Mono", monospace' // the techy font for the small labels
   x.globalAlpha = 0.85 // everything slightly transparent
-  x.fillText(`[0${i + 1}] ${pr.tags.toUpperCase()}`, 48, h - 48)
+  x.fillText(pr.tags.toUpperCase(), 48, h - 48)
   x.fillText(pr.year, w - 110, h - 48) // the year, bottom right
   x.globalAlpha = 1 // back to fully solid
 }
