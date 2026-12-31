@@ -515,8 +515,8 @@ function Front() {
 function Works() {
   // laid out the same way as the resume page's left column: big title, a short line, a menu with lines, then a button
   return (
-    <Scene from={0.75} to={5.25} className="flex flex-col pb-[60px] pt-24 max-md:justify-end max-md:pb-[90px]">
-      <div className="flex flex-col gap-3.5 self-start pt-[4vh] max-md:gap-1.5 max-md:pt-0">
+    <Scene from={0.75} to={5.25} className="flex flex-col justify-center pb-[60px] pt-24 max-md:justify-end max-md:pb-[90px]">
+      <div className="flex flex-col gap-3.5 self-start pl-[clamp(0px,3vw,64px)] max-md:gap-1.5 max-md:pl-0">
         <h2 className="text-[clamp(36px,3.6vw,56px)] font-light leading-none tracking-[-.035em] whitespace-nowrap max-md:text-[34px]">Selected work</h2>
         <p className="max-w-[340px] text-[15px] leading-[1.6] opacity-85 max-md:hidden">Games, web, 3D and design</p>
         <ol className="mt-[18px] flex flex-col gap-0.5">
@@ -527,12 +527,13 @@ function Works() {
                 <i className="block h-px w-8 bg-current transition-[width] duration-300 group-data-[active=true]:w-16" />
                 {pr.title}
               </button>
-              <div className="ml-[78px] max-h-0 overflow-hidden text-[15px] leading-[1.6] opacity-85 transition-[max-height,margin] duration-500 group-data-[active=true]:mb-2 group-data-[active=true]:max-h-[90px] max-md:hidden max-md:group-data-[active=true]:block">
+              <div className="ml-[78px] max-h-0 max-w-[min(280px,18vw)] overflow-hidden text-[15px] leading-[1.6] opacity-85 transition-[max-height,margin] duration-500 group-data-[active=true]:mb-2 group-data-[active=true]:max-h-[120px] max-md:hidden max-md:group-data-[active=true]:block">
                 {pr.tagline}
                 {/* data-go opens the full works page, data-open picks the project */}
-                {pr.caseStudy
-                  ? <a href="#" data-go="full" data-open={pr.id} className="caps mt-1 block w-fit border-b border-current pb-0.5 text-[11px]">case study</a>
-                  : pr.play && <a href={pr.play} target="_blank" rel="noopener" className="caps mt-1 block w-fit border-b border-current pb-0.5 text-[11px]">play</a>}
+                <span className="mt-1 flex gap-[18px]">
+                  {pr.caseStudy && <a href="#" data-go="full" data-open={pr.id} className="caps border-b border-current pb-0.5 text-[11px]">case study</a>}
+                  {pr.play && <a href={pr.play} target="_blank" rel="noopener" className="caps border-b border-current pb-0.5 text-[11px]">play</a>}
+                </span>
               </div>
             </li>
           ))}
@@ -591,7 +592,7 @@ function Resume() {
   return (
     <Scene from={6.25} to={6.75} className="grid grid-cols-[minmax(260px,.8fr)_minmax(0,1.2fr)] gap-[clamp(28px,5vw,96px)] pb-[60px] pt-24 max-md:grid-cols-1 max-md:grid-rows-[auto_1fr] max-md:gap-2.5 max-md:pt-20">
       {/* left column */}
-      <div className="flex flex-col gap-3.5 self-start pt-[4vh] max-md:gap-1.5 max-md:pt-0">
+      <div className="flex flex-col gap-3.5 self-center pl-[clamp(0px,3vw,64px)] max-md:gap-1.5 max-md:pl-0">
         <h2 className="text-[clamp(36px,3.6vw,56px)] font-light leading-none tracking-[-.035em] max-md:text-[34px]">Resume</h2>
         <p className="max-w-[340px] text-[15px] leading-[1.6] opacity-85 max-md:hidden"> Majoring in: Design & Technology · Mechanical Engineering · Pre-Med </p>
         <nav aria-label="Resume sections" className="mt-[18px] flex flex-col gap-0.5 max-md:hidden">
