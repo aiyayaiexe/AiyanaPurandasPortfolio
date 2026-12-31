@@ -513,30 +513,34 @@ function Front() {
 }
 
 function Works() {
+  // laid out the same way as the resume page's left column: big title, a short line, a menu with lines, then a button
   return (
-    <Scene from={0.75} to={5.25} className="flex flex-col justify-center max-md:justify-end max-md:pb-[90px]">
-
-      {/* list on the left */} 
-      <h2 className="mb-3.5 text-[clamp(26px,2.4vw,38px)] font-normal uppercase tracking-[-.02em]">Selected work</h2>
-      <ol className="mono-label flex max-w-[360px] flex-col gap-1.5">
-        {FEATURED.map((pr, i) => (
-          <li key={pr.id} data-work-item className="group transition-transform duration-500 data-[active=true]:translate-x-4">
-            <button type="button" data-go={i + 1} className="flex min-h-11 items-center gap-4 text-left opacity-55 transition-opacity group-data-[active=true]:opacity-100">
-              <span>{pr.title}</span>
-            </button>
-            <p className="mb-2 max-h-0 overflow-hidden normal-case leading-normal tracking-[.02em] transition-[max-height,margin] duration-500 group-data-[active=true]:mt-2 group-data-[active=true]:max-h-[90px] max-md:hidden max-md:group-data-[active=true]:block">
-              {pr.tagline}
-              {/* data-go opens the full works page, data-open picks the project */}
-              {pr.caseStudy
-                ? <a href="#" data-go="full" data-open={pr.id} className="mt-1 block w-fit border-b border-current uppercase tracking-[.12em]">case study</a>
-                : pr.play && <a href={pr.play} target="_blank" rel="noopener" className="mt-1 block w-fit border-b border-current uppercase tracking-[.12em]">play</a>}
-            </p>
-          </li>
-        ))}
-      </ol>
-      <a href="#" data-go="full" data-open="list" className="mono-label mt-5 inline-block self-start rounded-full border border-current px-4 py-2 transition-colors hover:bg-white/15">
-        full works →
-      </a>
+    <Scene from={0.75} to={5.25} className="flex flex-col pb-[60px] pt-24 max-md:justify-end max-md:pb-[90px]">
+      <div className="flex flex-col gap-3.5 self-start pt-[4vh] max-md:gap-1.5 max-md:pt-0">
+        <h2 className="text-[clamp(36px,3.6vw,56px)] font-light leading-none tracking-[-.035em] whitespace-nowrap max-md:text-[34px]">Selected work</h2>
+        <p className="max-w-[340px] text-[15px] leading-[1.6] opacity-85 max-md:hidden">Games, web, 3D and design</p>
+        <ol className="mt-[18px] flex flex-col gap-0.5">
+          {FEATURED.map((pr, i) => (
+            <li key={pr.id} data-work-item className="group">
+              {/* the selected one gets the longer line, like the resume menu */}
+              <button type="button" data-go={i + 1} className="caps flex items-center gap-3.5 py-1.5 text-left text-[11px] opacity-55 transition-opacity hover:opacity-100 group-data-[active=true]:opacity-100">
+                <i className="block h-px w-8 bg-current transition-[width] duration-300 group-data-[active=true]:w-16" />
+                {pr.title}
+              </button>
+              <div className="ml-[78px] max-h-0 overflow-hidden text-[15px] leading-[1.6] opacity-85 transition-[max-height,margin] duration-500 group-data-[active=true]:mb-2 group-data-[active=true]:max-h-[90px] max-md:hidden max-md:group-data-[active=true]:block">
+                {pr.tagline}
+                {/* data-go opens the full works page, data-open picks the project */}
+                {pr.caseStudy
+                  ? <a href="#" data-go="full" data-open={pr.id} className="caps mt-1 block w-fit border-b border-current pb-0.5 text-[11px]">case study</a>
+                  : pr.play && <a href={pr.play} target="_blank" rel="noopener" className="caps mt-1 block w-fit border-b border-current pb-0.5 text-[11px]">play</a>}
+              </div>
+            </li>
+          ))}
+        </ol>
+        <a href="#" data-go="full" data-open="list" className="mono-label mt-[18px] inline-block self-start rounded-full border border-current px-4 py-2 transition-colors hover:bg-white/15">
+          Full works →
+        </a>
+      </div>
     </Scene>
   )
 }
@@ -588,7 +592,7 @@ function Resume() {
     <Scene from={6.25} to={6.75} className="grid grid-cols-[minmax(260px,.8fr)_minmax(0,1.2fr)] gap-[clamp(28px,5vw,96px)] pb-[60px] pt-24 max-md:grid-cols-1 max-md:grid-rows-[auto_1fr] max-md:gap-2.5 max-md:pt-20">
       {/* left column */}
       <div className="flex flex-col gap-3.5 self-start pt-[4vh] max-md:gap-1.5 max-md:pt-0">
-        <h2 className="text-[clamp(40px,4.4vw,68px)] font-light leading-none tracking-[-.035em] max-md:text-[34px]">Resume</h2>
+        <h2 className="text-[clamp(36px,3.6vw,56px)] font-light leading-none tracking-[-.035em] max-md:text-[34px]">Resume</h2>
         <p className="max-w-[340px] text-[15px] leading-[1.6] opacity-85 max-md:hidden"> Majoring in: Design & Technology · Mechanical Engineering · Pre-Med </p>
         <nav aria-label="Resume sections" className="mt-[18px] flex flex-col gap-0.5 max-md:hidden">
           {RESUME_SECTIONS.map((s) => {
